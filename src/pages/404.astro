@@ -1,0 +1,19 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Not Found" nav={false}>
+  <main class="not-found">
+    <h1>Name That Part</h1>
+    <h2>Whatever you're looking for has been removed, or never existed.</h2>
+    <a href="/">Go home</a>
+  </main>
+</Layout>
+
+<style>
+  .not-found {
+    display: grid;
+    place-content: center;
+    height: 90vh;
+  }
+</style>

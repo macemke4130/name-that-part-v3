@@ -1,0 +1,36 @@
+{
+  "name": "name-that-part",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n web,api -c magenta,cyan \"astro dev\" \"node --watch --env-file-if-exists=.env server/index.ts\"",
+    "build": "astro build",
+    "start": "node --env-file-if-exists=.env server/index.ts",
+    "preview": "astro build && npm start",
+    "check": "astro check && tsc --noEmit",
+    "test": "node --test \"server/**/*.test.ts\"",
+    "hash-password": "node scripts/hash-password.ts"
+  },
+  "dependencies": {
+    "compression": "^1.8.2",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.27.0",
+    "ua-parser-js": "^2.0.11"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/compression": "^1.8.1",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^24.19.5",
+    "astro": "^7.5.2",
+    "concurrently": "^10.1.0",
+    "sharp": "^0.35.6",
+    "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}

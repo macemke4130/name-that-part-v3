@@ -1,0 +1,130 @@
+// The three requests of a game:
+//   POST /api/game/start   clock starts (no database)
+//   POST /api/game/finish  log checked, score calculated, one transaction
+//   POST /api/game/name    names the player's own scoreboard row
+
+import { randomUUID } from "node:crypto";
+import { Router } from "express";
+import type { ResultSetHeader } from "mysql2";
+import { COUNTDOWN_MS, cleanName } from "../../shared/rules.ts";
+import type { FinishResponse, NameResponse, StartResponse } from "../../shared/types.ts";
+import { isDuplicateKey, pool, transaction } from "../db.ts";
+import { describeDevice } from "../device.ts";
+import { QUIZ_VERSION, partsById } from "../quiz.ts";
+import { rateLimit } from "../rate-limit.ts";
+import { getScoreboard, invalidateScoreboard } from "../scoreboard.ts";
+import { scoreGame } from "../scoring.ts";
+import { signGame, signName, verifyGame, verifyName } from "../tokens.ts";
+
+export const game = Router();
+
+const UUID_PATTERN = /^[0-9a-f]{8}$/;
+const END_TYPE_COLUMN = { win: "w", selection: "s", timer: "t" } as const;
+
+game.post("/start", rateLimit({ limit: 30, windowMs: 60_000 }), (req, res) => {
+  const { mode, quiz } = req.body ?? {};
+  if (mode !== "r" && mode !== "v") return res.status(400).json({ error: "bad_mode" });
+  // The page was built before the current parts were deployed: the browser reloads.
+  if (quiz !== QUIZ_VERSION) return res.status(409).json({ error: "stale_quiz" });
+
+  const body: StartResponse = {
+    token: signGame({ v: 1, gid: randomUUID(), mode, quiz, t: Date.now() }),
+    countdownMs: mode === "v" ? COUNTDOWN_MS : 0,
+  };
+  res.set("Cache-Control", "no-store").json(body);
+});
+
+game.post("/finish", async (req, res) => {
+  const now = Date.now();
+  const body = req.body ?? {};
+
+  const claims = verifyGame(body.token);
+  if (!claims) return res.status(401).json({ error: "bad_token" });
+  if (claims.quiz !== QUIZ_VERSION) return res.status(409).json({ error: "stale_quiz" });
+  if (typeof body.uuid !== "string" || !UUID_PATTERN.test(body.uuid)) return res.status(400).json({ error: "bad_uuid" });
+
+  const result = scoreGame(claims, body.answers, body.endType, partsById, now);
+  if (!result.ok) {
+    // Honest players should never get here: these are cheating attempts or bugs.
+    console.warn(`Rejected game ${claims.gid}: ${result.error}`);
+    return res.status(400).json({ error: result.error });
+  }
+
+  const connection = typeof body.connection === "string" ? body.connection.slice(0, 8) : null;
+
+  let statId: number;
+  try {
+    statId = await transaction(async (tx) => {
+      await tx.execute(
+        `INSERT INTO users (uuid, games_played) VALUES (?, 1)
+         ON DUPLICATE KEY UPDATE games_played = games_played + 1,
+                                 play_again_count = play_again_count + ?`,
+        [body.uuid, body.replay === true ? 1 : 0],
+      );
+      const [insert] = await tx.execute<ResultSetHeader>(
+        `INSERT INTO stats (game_id, uuid, game_mode, final_score, correct_answers, total_parts,
+                            game_end_type, losing_part, answers, game_duration_in_seconds,
+                            game_duration_ms, ip, connection, device_info)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          claims.gid,
+          body.uuid,
+          claims.mode,
+          result.score,
+          result.correct,
+          result.totalParts,
+          END_TYPE_COLUMN[result.endType],
+          result.losingAnswer,
+          JSON.stringify(result.log),
+          Math.round(result.durationMs / 1000),
+          result.durationMs,
+          req.ip ?? null,
+          connection,
+          describeDevice(body.device),
+        ],
+      );
+      return insert.insertId;
+    });
+  } catch (error) {
+    if (isDuplicateKey(error)) return res.status(409).json({ error: "already_submitted" });
+    throw error;
+  }
+
+  const veteran = claims.mode === "v";
+  if (veteran && result.score > 0) invalidateScoreboard();
+  const scoreboard = veteran ? await getScoreboard() : [];
+  const mine = scoreboard.find((row) => row.id === statId);
+
+  const response: FinishResponse = {
+    mode: claims.mode,
+    score: result.score,
+    correct: result.correct,
+    totalParts: result.totalParts,
+    deducted: result.deducted,
+    statId,
+    rank: mine?.rank ?? null,
+    qualifies: Boolean(mine),
+    nameToken: mine ? signName({ sid: statId, gid: claims.gid }) : null,
+    scoreboard,
+  };
+  res.json(response);
+});
+
+game.post("/name", async (req, res) => {
+  const claims = verifyName(req.body?.nameToken);
+  if (!claims) return res.status(401).json({ error: "bad_token" });
+
+  const name = cleanName(req.body?.name);
+  if (!name) return res.status(400).json({ error: "bad_name" });
+
+  // `display_name IS NULL`: a row can only be named once.
+  const [update] = await pool.execute<ResultSetHeader>(
+    "UPDATE stats SET display_name = ? WHERE id = ? AND game_id = ? AND display_name IS NULL",
+    [name, claims.sid, claims.gid],
+  );
+  if (update.affectedRows === 0) return res.status(409).json({ error: "already_named" });
+
+  invalidateScoreboard();
+  const response: NameResponse = { name };
+  res.json(response);
+});

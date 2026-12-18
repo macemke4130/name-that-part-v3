@@ -1,0 +1,66 @@
+---
+import "../styles/global.css";
+import { getImage } from "astro:assets";
+import SiteNav from "../components/SiteNav.astro";
+import { partImage } from "../lib/parts";
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** The hamburger menu. The play page has its own navigation. */
+  nav?: boolean;
+  /** Keep search engines out (admin pages). */
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description = "A challenging and fun game for bicycle mechanics and nerds.",
+  nav = true,
+  noindex = false,
+} = Astro.props;
+
+const fullTitle = title ? `Name That Part | ${title}` : "Name That Part";
+const ogImage = await getImage({ src: partImage("PXL_20210930_221619580.jpg"), width: 800, format: "jpg" });
+const ogImageUrl = new URL(ogImage.src, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <meta property="og:title" content="Name That Part" />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+    <meta property="og:image" content={ogImageUrl} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.ico" />
+    <title>{fullTitle}</title>
+    <slot name="head" />
+    <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-C850TG6F0H"></script>
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
+      gtag("config", "G-C850TG6F0H");
+    </script>
+  </head>
+  <body>
+    {
+      nav ? (
+        <header>
+          <SiteNav />
+          <slot name="header" />
+        </header>
+      ) : (
+        <slot name="header" />
+      )
+    }
+    <slot />
+  </body>
+</html>

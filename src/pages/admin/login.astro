@@ -1,0 +1,50 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import "../../styles/admin.css";
+---
+
+<Layout title="Admin" noindex>
+  <main>
+    <h1>Name That Part!</h1>
+    <h2>Admin</h2>
+    <section aria-labelledby="login-title">
+      <h3 id="login-title">Login</h3>
+      <div id="login-flag" role="alert">Ya gotta be logged in to look at that.</div>
+      <form id="login-form">
+        <label>
+          <span>Email:</span>
+          <input type="email" name="email" autocomplete="username" required />
+        </label>
+        <label>
+          <span>Password:</span>
+          <input type="password" name="password" autocomplete="current-password" required />
+        </label>
+        <button type="submit">Submit</button>
+      </form>
+    </section>
+  </main>
+</Layout>
+
+<script>
+  import { postJSON } from "../../scripts/api.ts";
+
+  const flag = document.querySelector<HTMLElement>("#login-flag")!;
+  if (new URLSearchParams(location.search).has("unauthorized")) flag.classList.add("show");
+
+  const form = document.querySelector<HTMLFormElement>("#login-form")!;
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const fields = new FormData(form);
+    try {
+      const { token } = await postJSON<{ token: string }>("/api/admin/login", {
+        email: fields.get("email"),
+        password: fields.get("password"),
+      });
+      sessionStorage.setItem("adminToken", token);
+      location.href = "/admin/dashboard";
+    } catch {
+      flag.textContent = "Login failed.";
+      flag.classList.add("show");
+    }
+  });
+</script>

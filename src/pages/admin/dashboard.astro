@@ -1,0 +1,132 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import "../../styles/admin.css";
+---
+
+<Layout title="Dashboard" noindex>
+  <main>
+    <section aria-labelledby="dashboard-title">
+      <h3 id="dashboard-title">Dashboard</h3>
+      <div id="users-table-container">
+        <h4>Users</h4>
+        <table id="users-table"><thead></thead><tbody></tbody></table>
+      </div>
+      <div id="games-table-container">
+        <h4>Games</h4>
+        <table id="games-table"><thead></thead><tbody></tbody></table>
+      </div>
+    </section>
+  </main>
+</Layout>
+
+<script>
+  import { ApiError, getJSON } from "../../scripts/api.ts";
+
+  type Row = Record<string, unknown>;
+  /** Column heading → [CSS class, value]. A string array renders as separate lines. */
+  type Cell = [string, string | string[]];
+
+  const centralTime = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    dateStyle: "short",
+    timeStyle: "medium",
+  });
+  const when = (value: unknown) => (value ? centralTime.format(new Date(String(value))).split(", ") : []);
+  const text = (value: unknown) => (value === null || value === undefined ? "" : String(value));
+
+  const deviceLabels: Record<string, string> = {
+    lang: "Language",
+    mobile: "Mobile?",
+    screenSize: "Screen Size",
+    browserName: "Browser",
+    browserVersion: "Browser Version",
+    device: "Device",
+    engine: "Engine",
+    os: "OS",
+  };
+
+  function deviceLines(raw: unknown): string[] {
+    if (!raw) return [];
+    try {
+      const device = typeof raw === "string" ? JSON.parse(raw) : raw;
+      return Object.entries(device as Row).map(([key, value]) => `${deviceLabels[key] ?? key}: ${text(value)}`);
+    } catch {
+      return [text(raw)];
+    }
+  }
+
+  function renderTable(table: HTMLTableElement, rows: Cell[][], headings: string[]) {
+    const headRow = document.createElement("tr");
+    for (const heading of headings) {
+      const th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = heading;
+      headRow.append(th);
+    }
+    table.tHead!.replaceChildren(headRow);
+
+    const fragment = document.createDocumentFragment();
+    for (const cells of rows) {
+      const tr = document.createElement("tr");
+      for (const [className, value] of cells) {
+        const td = document.createElement("td");
+        td.className = className;
+        for (const [i, line] of (Array.isArray(value) ? value : [value]).entries()) {
+          if (i > 0) td.append(document.createElement("br"));
+          td.append(line);
+        }
+        tr.append(td);
+      }
+      fragment.append(tr);
+    }
+    table.tBodies[0].replaceChildren(fragment);
+  }
+
+  const token = sessionStorage.getItem("adminToken");
+  const unauthorized = () => {
+    sessionStorage.removeItem("adminToken");
+    location.href = "/admin/login?unauthorized=1";
+  };
+
+  if (!token) unauthorized();
+  else {
+    try {
+      const { games, users } = await getJSON<{ games: Row[]; users: Row[] }>("/api/admin/games", {
+        Authorization: `Bearer ${token}`,
+      });
+
+      renderTable(
+        document.querySelector("#users-table")!,
+        users.map((u) => [
+          ["uuid", text(u.uuid)],
+          ["player-names", text(u.player_names)],
+          ["play-again", text(u.play_again_count)],
+          ["games-played", text(u.games_played)],
+          ["first-visit", when(u.created_at)],
+        ]),
+        ["UUID", "Player Names", "Play Again", "Games Played", "First Visit"],
+      );
+
+      renderTable(
+        document.querySelector("#games-table")!,
+        games.map((g) => [
+          ["uuid", text(g.uuid)],
+          ["game-mode", text(g.game_mode)],
+          ["correct-answers", `${text(g.correct_answers)} / ${text(g.total_parts)}`],
+          ["final-score", Number(g.final_score).toLocaleString()],
+          ["game-duration-in-seconds", text(Math.round(Number(g.seconds)))],
+          ["display-name", text(g.display_name)],
+          ["game-end-type", text(g.game_end_type)],
+          ["losing-part", text(g.losing_part)],
+          ["game-end-central-time", when(g.game_end_date_time)],
+          ["ip", text(g.ip)],
+          ["device-info", deviceLines(g.device_info)],
+        ]),
+        ["UUID", "Mode", "Correct", "Final Score", "Seconds", "Display Name", "Game End", "Losing Part", "Central Time", "IP", "Device Info"],
+      );
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) unauthorized();
+      else console.error(error);
+    }
+  }
+</script>

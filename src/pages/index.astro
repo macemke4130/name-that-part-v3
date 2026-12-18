@@ -1,0 +1,188 @@
+---
+import Layout from "../layouts/Layout.astro";
+import FilmStrip from "../components/FilmStrip.astro";
+import { quiz } from "../lib/parts";
+import "../styles/index.css";
+
+const updated = new Date(quiz.version).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
+---
+
+<Layout>
+  <script slot="head" is:inline type="speculationrules">
+    { "prefetch": [{ "source": "list", "urls": ["/play"] }] }
+  </script>
+  <Fragment slot="header">
+    <FilmStrip lcpIndex={1} />
+    <div id="game-title">
+      <h1>Name That Part!</h1>
+      <h2>The game for discerning bicycle mechanics and nerds alike.</h2>
+    </div>
+  </Fragment>
+  <main>
+    <section aria-label="Game setup">
+      <fieldset id="difficulty" data-game-mode="v">
+        <legend>Choose Game Difficulty</legend>
+        <div class="toggle-container">
+          <div class="toggle-slider"></div>
+          <div class="toggle-labels">
+            <div class="label-container">
+              <label for="rookie">Rookie</label>
+              <input type="radio" id="rookie" name="gameMode" value="r" />
+            </div>
+            <div class="label-container">
+              <label for="veteran">Veteran</label>
+              <input type="radio" id="veteran" name="gameMode" value="v" checked />
+            </div>
+          </div>
+        </div>
+      </fieldset>
+      <a id="start-game-button" href="/play">Start Game</a>
+      <h3 style="margin-bottom: 0.25rem">How to play</h3>
+      <section id="rules-container" aria-label="How to play the game">
+        <div id="rules-wrapper">
+          <div id="rules-r">
+            <h3>Rookie Difficulty</h3>
+            <ul>
+              <li>Click 1 of the 4 options for the bike part you see</li>
+              <li>No time limit for the game</li>
+              <li>After the game, you'll get your results</li>
+              <li>There is no scoreboard for Rookie difficulty</li>
+            </ul>
+          </div>
+          <div id="rules-v">
+            <h3>Veteran Difficulty</h3>
+            <ul>
+              <li>
+                How to win
+                <ul>
+                  <li>Name every part correctly</li>
+                </ul>
+              </li>
+              <li>
+                How to lose
+                <ul>
+                  <li>Choose the wrong part name</li>
+                  <li>
+                    Take more than 20 seconds on any part
+                    <ul>
+                      <li>Time resets on every correct answer</li>
+                    </ul>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+      <section aria-label="Current Game Stats" class="credit">
+        <div><span id="total-parts">{quiz.parts.length}</span> parts currently in game</div>
+        <div>Last part added on <span id="date-updated">{updated}</span></div>
+        <div>There have been <span id="total-games">…</span> games played in total.</div>
+      </section>
+    </section>
+    <section id="news" aria-labelledby="news-title">
+      <h3 id="news-title">Site News</h3>
+      <div id="article-container">
+        <article>
+          <h4 class="article-title">So many games!</h4>
+          <p class="publish-date">Published <time datetime="2025-02-23">February 23rd, 2025</time></p>
+          <address>Written by Lucas Mace</address>
+          <p>We're coming up on 1,000 games! I'll be adding new parts soon. Hopefully this week.</p>
+
+          <p>
+            I spent some time this weekend updating the interface slightly for the “Game Over” screens. I hope it makes some of the information presented a
+            little more clear.
+          </p>
+
+          <p>
+            I'll be starting work on how y'all can submit your own parts soon so if you think you have the part that will stump all of the masses, set them
+            aside for how to submit photos and answers.
+          </p>
+        </article>
+        <article>
+          <h4 class="article-title">More Parts Added</h4>
+          <p class="publish-date">Published <time datetime="2025-01-01">January 1st, 2025</time></p>
+          <address>Written by Lucas Mace</address>
+          <p>Happy new year y'all!</p>
+          <p>
+            Thank you to everyone who has played the game and reached out with feedback and kudos. It makes me so happy to see people playing it and having
+            fun.
+          </p>
+          <p>
+            Lots of impressive scores on the board. I added more parts so the highest score possible has now gone up. So if you'd like to get on the
+            scoreboard, it's easiest right after I add new parts.
+          </p>
+          <p>I have many more to add, but wanted to get these out to y'all. Stay tuned.</p>
+        </article>
+        <article>
+          <h4 class="article-title">New version launch</h4>
+          <p class="publish-date">Published <time datetime="2024-12-29">December 29th, 2024</time></p>
+          <address>Written by Lucas Mace</address>
+          <p>Howdy y'all!</p>
+          <p>
+            I am launching the new version with only 23 parts in the game. This is temporary and will be updated soon. I have plenty more parts than the 60 in
+            the original version.
+          </p>
+          <p>If you experience any strange behavior in the game, please email me at <a href="mailto:lucasmace4130@gmail.com">lucasmace4130@gmail.com</a>.</p>
+          <p>Have fun and good luck!</p>
+        </article>
+        <article>
+          <h4 class="article-title">Replatforming and Reprogramming</h4>
+          <p class="publish-date">Published <time datetime="2024-12-23">December 23rd, 2024</time></p>
+          <address>Written by Lucas Mace</address>
+          <p>Thanks for visiting!</p>
+          <p>
+            The hosting platform I am using is no longer providing database services for the previous game version. I am currently in the process of finding a
+            new platform to host the game.
+          </p>
+          <p>
+            I am also in the process of reprogramming the game from scratch so it is easier for me to update and add new parts. The new version will have a
+            "Rookie" mode that won't automatically end the game on a wrong answer, but also won't give you a score. Think of it as a training mode.
+          </p>
+          <p>
+            I could never have imagined the amazing response from the bicycle mechanic and nerd community that I have received with this game. Thank you all
+            so much for playing and sharing the game with your friends.
+          </p>
+          <p>
+            If you'd like any news about progress, please follow me at my
+            <a href="https://bsky.app/profile/macemke.bsky.social" target="_blank">BlueSky</a> profile or feel free to drop me a line at
+            <a href="mailto:lucasmace4130@gmail.com">lucasmace4130@gmail.com</a>.
+          </p>
+        </article>
+      </div>
+    </section>
+  </main>
+</Layout>
+
+<script>
+  import type { GameMode } from "../../shared/types.ts";
+
+  const difficulty = document.querySelector<HTMLFieldSetElement>("#difficulty")!;
+  const rulesContainer = document.querySelector<HTMLElement>("#rules-container")!;
+  const rulesWrapper = document.querySelector<HTMLElement>("#rules-wrapper")!;
+  const rookieRules = document.querySelector<HTMLElement>("#rules-r")!;
+  const veteranRules = document.querySelector<HTMLElement>("#rules-v")!;
+
+  function setMode(mode: GameMode) {
+    document.querySelector<HTMLInputElement>(`input[name="gameMode"][value="${mode}"]`)!.checked = true;
+    difficulty.dataset.gameMode = mode;
+    localStorage.setItem("gameMode", mode);
+
+    // Slide the rules panel and keep the hidden one out of the accessibility tree.
+    rulesWrapper.style.transform = mode === "v" ? `translateX(-${rulesContainer.clientWidth}px)` : "translateX(0)";
+    rookieRules.inert = mode === "v";
+    veteranRules.inert = mode === "r";
+  }
+
+  setMode(localStorage.getItem("gameMode") === "r" ? "r" : "v");
+  difficulty.addEventListener("change", (event) => setMode((event.target as HTMLInputElement).value as GameMode));
+
+  window.addEventListener("load", () => document.querySelector("#film-roll")!.classList.add("animate-film-roll"), { once: true });
+
+  fetch("/api/stats/total-games")
+    .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
+    .then(({ total }: { total: number }) => {
+      document.querySelector("#total-games")!.textContent = total.toLocaleString();
+    })
+    .catch(() => {});
+</script>

@@ -1,0 +1,47 @@
+---
+// The scrolling strip of part photos at the top of the home and about pages.
+// The roll is drawn twice so the CSS animation can loop seamlessly.
+import { Image } from "astro:assets";
+import { partImage } from "../lib/parts";
+
+interface Props {
+  /** Index of the image that is the page's Largest Contentful Paint. */
+  lcpIndex?: number;
+}
+
+const { lcpIndex = 1 } = Astro.props;
+
+const filenames = [
+  "PXL_20210930_143834927.jpg",
+  "PXL_20211014_170259369.jpg",
+  "PXL_20210930_221619580.jpg",
+  "PXL_20210914_235108556.jpg",
+  "PXL_20211014_233804848.jpg",
+];
+---
+
+<div id="camera">
+  <div id="film-roll">
+    {
+      [0, 1].map((copy) => (
+        <div class="roll" aria-hidden={copy === 1 ? "true" : undefined}>
+          {filenames.map((filename, i) => {
+            const lcp = copy === 0 && i === lcpIndex;
+            return (
+              <Image
+                src={partImage(filename)}
+                width={800}
+                height={600}
+                format="avif"
+                class="cell"
+                alt=""
+                loading={lcp ? "eager" : "lazy"}
+                fetchpriority={lcp ? "high" : "low"}
+              />
+            );
+          })}
+        </div>
+      ))
+    }
+  </div>
+</div>

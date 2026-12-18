@@ -1,0 +1,11 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    // The server runs .ts files directly with Node's type stripping, which
+    // only supports syntax that can be erased (no enums, no namespaces).
+    "erasableSyntaxOnly": true,
+    "types": ["node"]
+  },
+  "include": [".astro/types.d.ts", "src", "server", "shared", "scripts", "astro.config.mjs"],
+  "exclude": ["dist"]
+}

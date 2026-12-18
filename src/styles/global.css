@@ -1,0 +1,146 @@
+:root {
+  --bg-color: #343239;
+  --btn-color: #00000060;
+  --btn-border-color: #ffffff60;
+  --backdrop-color: rgba(0, 0, 0, 0.6);
+  --text-color: rgb(205, 205, 205);
+  --btn-border: 1px solid var(--btn-border-color);
+  --rules-background: rgb(68, 34, 102);
+  --rules-width: 90vw;
+  --rules-max-width: 38rem;
+}
+
+*::selection {
+  background: black;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  overscroll-behavior: none;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  font-family: system-ui, sans-serif;
+  background: var(--bg-color);
+  color: var(--text-color);
+  position: relative;
+}
+
+.sr-only {
+  white-space: nowrap;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  position: absolute;
+}
+
+#nav-hamburger {
+  position: absolute;
+  inset: 1rem auto auto 1rem;
+  z-index: 2;
+  padding: 0.6rem;
+  block-size: 2rem;
+  inline-size: 2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  background-color: var(--bg-color);
+}
+
+.hamburger-layer {
+  block-size: 3px;
+  inline-size: 100%;
+  background-color: var(--text-color);
+}
+
+#site-nav-container {
+  position: absolute;
+  z-index: 3;
+  background-color: var(--bg-color);
+  block-size: 100dvh;
+  border-inline-end: 1px solid var(--text-color);
+  padding-inline: 5rem;
+  padding-block: 3rem;
+  transform: translateX(-100%);
+
+  transition-property: transform;
+  transition-duration: 300ms;
+  transition-timing-function: linear;
+}
+
+#site-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+#site-nav-curtain {
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(3px);
+  z-index: 1;
+  background-color: #0007;
+  pointer-events: none;
+  opacity: 0;
+
+  transition-property: opacity;
+  transition-duration: 300ms;
+  transition-timing-function: linear;
+}
+
+#nav-hamburger[aria-expanded="true"] + #site-nav-container + #site-nav-curtain {
+  pointer-events: all;
+  opacity: 1;
+}
+
+#nav-hamburger[aria-expanded="true"] + #site-nav-container {
+  transform: translateX(0%);
+}
+
+a {
+  color: inherit;
+}
+
+#site-nav a,
+button {
+  display: block;
+  margin: 0 auto;
+  width: fit-content;
+  font-family: inherit;
+  font-size: 2rem;
+  color: inherit;
+  border: var(--btn-border);
+  border-radius: 0.5rem;
+  background: var(--btn-color);
+  padding: 0.5rem 1rem;
+  text-decoration: none;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+main {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 0.5rem 8rem 0.5rem;
+}
+
+.credit {
+  margin: 1rem 0;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+#camera {
+  width: 100vw;
+  overflow-x: hidden;
+}

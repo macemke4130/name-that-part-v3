@@ -1,0 +1,88 @@
+// Types shared by the Astro front end and the Express server.
+
+export type GameMode = "r" | "v";
+export type EndType = "win" | "selection" | "timer";
+
+/** One part as stored in data/quiz.json. answers[0] is the correct answer; "" means "fill with a random wrong answer". */
+export type QuizPart = {
+  id: string;
+  images: string[];
+  answers: string[];
+};
+
+export type Quiz = {
+  version: string;
+  parts: QuizPart[];
+};
+
+/** An image after the build step has run it through astro:assets. */
+export type ClientImage = { src: string; w: number; h: number };
+
+export type ClientPart = {
+  id: string;
+  images: ClientImage[];
+  answers: string[];
+};
+
+/** The JSON the build writes into play.html. */
+export type PartsData = {
+  quiz: string;
+  parts: ClientPart[];
+  wrongAnswers: string[];
+};
+
+/** One answered (or timed-out) part. choice is null only for a timeout. */
+export type AnswerLogEntry = {
+  partId: string;
+  choice: string | null;
+  ms: number;
+};
+
+export type DeviceInfo = {
+  lang: string;
+  mobile: boolean;
+  screenSize: string;
+  userAgent: string;
+};
+
+export type StartRequest = { mode: GameMode; quiz: string };
+export type StartResponse = { token: string; countdownMs: number };
+
+export type FinishRequest = {
+  token: string;
+  endType: EndType;
+  answers: AnswerLogEntry[];
+  uuid: string;
+  connection: string | null;
+  device: DeviceInfo;
+  replay: boolean;
+};
+
+export type ScoreboardRow = {
+  id: number;
+  rank: number;
+  name: string | null;
+  score: number;
+  correct: number;
+  total: number;
+  endedAt: string;
+};
+
+export type FinishResponse = {
+  mode: GameMode;
+  score: number;
+  correct: number;
+  totalParts: number;
+  /** Points removed because more real time passed than the answers account for. */
+  deducted: number;
+  statId: number;
+  rank: number | null;
+  qualifies: boolean;
+  nameToken: string | null;
+  scoreboard: ScoreboardRow[];
+};
+
+export type NameRequest = { nameToken: string; name: string };
+export type NameResponse = { name: string };
+
+export type ApiErrorBody = { error: string };

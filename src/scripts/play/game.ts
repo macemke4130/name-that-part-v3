@@ -1,0 +1,618 @@
+// Name That Part: the play page ("Option A").
+//
+// Answers are checked instantly in the browser. The server starts the clock
+// (POST /api/game/start), then recalculates the score from the answer log at
+// the end (POST /api/game/finish). See shared/rules.ts for the formula both
+// sides use.
+
+import { COUNTDOWN_STEP_MS, EASY_PART_IDS, MS_PER_POINT, START_POINTS, TURN_MS, cleanName, pointsFor, shuffle } from "../../../shared/rules.ts";
+import type {
+  AnswerLogEntry,
+  ClientImage,
+  ClientPart,
+  EndType,
+  FinishRequest,
+  FinishResponse,
+  GameMode,
+  NameResponse,
+  PartsData,
+  StartResponse,
+} from "../../../shared/types.ts";
+import { ApiError, postJSON } from "../api.ts";
+import { renderScoreboard } from "../scoreboard-table.ts";
+
+// ---- Elements ----------------------------------------------------------------
+
+function $<T extends Element = HTMLElement>(selector: string): T {
+  const element = document.querySelector<T>(selector);
+  if (!element) throw new Error(`Missing element: ${selector}`);
+  return element;
+}
+
+const body = document.body;
+const gameContainer = $("#game-container");
+const stageSections = [...document.querySelectorAll<HTMLElement>("[data-stage]")];
+const answersEl = $("#answer-buttons");
+const buttons = [...answersEl.querySelectorAll<HTMLButtonElement>("[data-quiz-button]")];
+const hintEl = $("#hint");
+const hintText = hintEl.textContent ?? "";
+const pointsEl = $("#current-points");
+const totalEl = $("#total-points");
+const progressText = $("#progress-text");
+const progressBar = $<HTMLProgressElement>("#progress-bar");
+const fakeProgressBar = $("#fake-progress-bar");
+
+const overlay = $("#countdown-to-start");
+const countdownEl = $("#countdown-seconds");
+const spinnerMarkup = countdownEl.innerHTML;
+const startErrorMessage = $("#start-error-message");
+
+const gameOverTitle = $("#game-over-title");
+const finalScoreEl = $("#final-score");
+const funScoreEl = $("#fun-score");
+const correctEl = $("#correct");
+const scoreboardOffsetEl = $("#scoreboard-offset");
+const rookieScoreEl = $("#rookie-score");
+const rookieResultsEl = $("#rookie-results");
+const scoreboardBody = $<HTMLTableSectionElement>("#scoreboard tbody");
+const modeButtons = [...document.querySelectorAll<HTMLButtonElement>("#play-mode-buttons button")];
+const shareButton = $<HTMLButtonElement>("#share");
+
+const nameDialog = $<HTMLDialogElement>("#player-name");
+const nameForm = $<HTMLFormElement>("#player-form-container");
+const nameInput = $<HTMLInputElement>("#player-name-text");
+
+/** The two quiz <img> elements. Replaced each part by the preloaded, decoded ones. */
+let imageSlots = [...document.querySelectorAll<HTMLImageElement>("[data-quiz-image]")];
+
+// ---- Data (step 1) -----------------------------------------------------------
+
+const data: PartsData = JSON.parse($("#parts-data").textContent!);
+const partsById = new Map(data.parts.map((part) => [part.id, part]));
+
+// ---- State -------------------------------------------------------------------
+
+let mode: GameMode = localStorage.getItem("gameMode") === "r" ? "r" : "v";
+let parts: ClientPart[] = [];
+let current = 0;
+let total = 0;
+let log: AnswerLogEntry[] = [];
+let token = "";
+let replay = false;
+let nameToken: string | null = null;
+let statId = 0;
+
+/** When the current part appeared (requestAnimationFrame time). 0 = not showing yet. */
+let partStart = 0;
+let rafId = 0;
+let shownPoints = -1;
+let pressed: { button: HTMLButtonElement; time: number } | null = null;
+let preloaded = new Map<number, Promise<HTMLImageElement[]>>();
+/** Increases each game so callbacks from an abandoned game do nothing. */
+let gameNumber = 0;
+
+// ---- Starting a game ---------------------------------------------------------
+
+function orderParts(): ClientPart[] {
+  const shuffled = shuffle(data.parts);
+  if (localStorage.getItem("uuid")) return shuffled;
+
+  // First-time players see a few easy parts first.
+  const easy = new Set(EASY_PART_IDS);
+  return [...shuffle(shuffled.filter((p) => easy.has(p.id))), ...shuffled.filter((p) => !easy.has(p.id))];
+}
+
+async function newGame() {
+  const thisGame = ++gameNumber;
+  resetScreen();
+
+  parts = orderParts();
+  current = 0;
+  total = 0;
+  log = [];
+  token = "";
+  nameToken = null;
+  preloaded = new Map();
+  updateProgress();
+
+  // Step 2: part 1 at high priority, part 2 at low.
+  preloadPart(0, "high");
+  preloadPart(1, "low");
+  try {
+    await preloaded.get(0);
+  } catch {
+    return showStartError("The part images couldn't be loaded. Check your connection.");
+  }
+  if (thisGame !== gameNumber) return;
+
+  // Step 3: the server's clock starts when this request arrives.
+  let start: StartResponse;
+  try {
+    start = await postJSON<StartResponse>("/api/game/start", { mode, quiz: data.quiz });
+  } catch (error) {
+    // The page was built before the current parts were deployed.
+    if (error instanceof ApiError && error.code === "stale_quiz") return location.reload();
+    return showStartError("The game couldn't be started. Check your connection.");
+  }
+  if (thisGame !== gameNumber) return;
+  token = start.token;
+
+  if (start.countdownMs > 0) runCountdown(start.countdownMs, thisGame);
+  else {
+    overlay.hidden = true;
+    void showPart(0, thisGame);
+  }
+}
+
+function showStartError(message: string) {
+  startErrorMessage.textContent = message;
+  overlay.hidden = false;
+  overlay.dataset.error = "";
+}
+
+$("#start-retry").addEventListener("click", () => {
+  delete overlay.dataset.error;
+  void newGame();
+});
+
+// ---- Step 2: preloading images -----------------------------------------------
+
+async function loadImage({ src, w, h }: ClientImage, priority: "high" | "low"): Promise<HTMLImageElement> {
+  for (let attempt = 0; ; attempt++) {
+    const image = new Image(w, h);
+    image.fetchPriority = priority;
+    image.src = src;
+    try {
+      await image.decode(); // downloaded *and* decoded, so it draws instantly
+      return image;
+    } catch (error) {
+      if (attempt >= 1) throw error;
+    }
+  }
+}
+
+function preloadPart(index: number, priority: "high" | "low") {
+  const part = parts[index];
+  if (!part || preloaded.has(index)) return;
+  const promise = Promise.all(part.images.map((image) => loadImage(image, priority)));
+  promise.catch(() => {}); // handled when the part is shown
+  preloaded.set(index, promise);
+}
+
+/** Resolves when the part's images are ready, retrying on a flaky connection. */
+async function partImages(index: number): Promise<HTMLImageElement[]> {
+  for (;;) {
+    try {
+      return await preloaded.get(index)!;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      preloaded.delete(index);
+      preloadPart(index, "high");
+    }
+  }
+}
+
+// ---- Step 4: countdown -------------------------------------------------------
+
+function runCountdown(ms: number, thisGame: number) {
+  overlay.hidden = false;
+  const goAt = performance.now() + ms;
+
+  const tick = () => {
+    if (thisGame !== gameNumber) return;
+    const remaining = goAt - performance.now();
+    if (remaining <= 0) {
+      overlay.hidden = true;
+      void showPart(0, thisGame);
+      return;
+    }
+    const step = String(Math.ceil(remaining / COUNTDOWN_STEP_MS));
+    if (countdownEl.textContent !== step) {
+      countdownEl.textContent = step;
+      countdownEl.dataset.color = step === "3" ? "red" : step === "2" ? "yellow" : "green";
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+// ---- Step 5: showing a part and timing it ------------------------------------
+
+async function showPart(index: number, thisGame: number) {
+  partStart = 0;
+  for (const slot of imageSlots) slot.dataset.blur = "true"; // only visible if the next images aren't ready yet
+
+  const images = await partImages(index);
+  if (thisGame !== gameNumber) return;
+
+  images.forEach((image, i) => {
+    image.dataset.quizImage = i === 0 ? "one" : "two";
+    image.dataset.blur = "false";
+    image.alt = `Part photo, view ${i + 1} of ${images.length}`;
+    imageSlots[i].replaceWith(image);
+  });
+  imageSlots = images;
+
+  fillAnswerButtons(parts[index]);
+  updateProgress();
+  for (const section of stageSections) section.dataset.blur = "false";
+  gameContainer.inert = false;
+
+  preloadPart(index + 1, "high");
+  preloadPart(index + 2, "low");
+
+  // The timer starts on the frame where the part becomes visible.
+  shownPoints = -1;
+  rafId = requestAnimationFrame((frameTime) => {
+    partStart = frameTime;
+    if (mode === "v") runPartTimer();
+  });
+}
+
+function runPartTimer() {
+  const elapsed = performance.now() - partStart;
+  if (elapsed >= TURN_MS) {
+    log.push({ partId: parts[current].id, choice: null, ms: TURN_MS });
+    void gameOver("timer");
+    return;
+  }
+
+  // Calculated from the clock, not counted down, so a slow or skipped frame
+  // (or a background tab) can't slow the points down.
+  const points = pointsFor(elapsed);
+  if (points !== shownPoints) {
+    shownPoints = points;
+    pointsEl.textContent = String(points);
+    pointsEl.classList.toggle("flare", points < 150);
+  }
+  rafId = requestAnimationFrame(runPartTimer);
+}
+
+function fillAnswerButtons(part: ClientPart) {
+  const options = shuffle(part.answers);
+  const used = new Set(options.filter(Boolean));
+
+  options.forEach((answer, i) => {
+    let text = answer;
+    if (!text) {
+      // A blank slot gets a random wrong answer that isn't already shown.
+      const candidates = data.wrongAnswers.filter((wrong) => !used.has(wrong));
+      text = candidates[Math.floor(Math.random() * candidates.length)];
+      used.add(text);
+    }
+    buttons[i].textContent = text;
+  });
+}
+
+function updateProgress() {
+  const count = parts.length;
+  progressText.textContent = `${Math.min(current + 1, count)} out of ${count}`;
+  progressBar.max = Math.max(count, 1);
+  progressBar.value = Math.min(current + 1, count);
+  fakeProgressBar.style.width = `${count ? (current / count) * 100 : 0}%`;
+}
+
+// ---- Step 6: answering -------------------------------------------------------
+
+// The time comes from the press; the answer only counts on a completed click,
+// so a touch that turns into a scroll never picks an answer.
+answersEl.addEventListener("pointerdown", (event) => {
+  const button = (event.target as Element).closest<HTMLButtonElement>("[data-quiz-button]");
+  if (button) pressed = { button, time: event.timeStamp };
+});
+
+answersEl.addEventListener("click", (event) => {
+  const button = (event.target as Element).closest<HTMLButtonElement>("[data-quiz-button]");
+  if (!button?.textContent || gameContainer.inert || !partStart) return;
+  const time = pressed?.button === button ? pressed.time : event.timeStamp; // keyboard: no pointerdown
+  pressed = null;
+  answer(button, time);
+});
+
+answersEl.addEventListener("animationend", (event) => {
+  (event.target as Element).classList.remove("reward");
+});
+
+function answer(button: HTMLButtonElement, time: number) {
+  cancelAnimationFrame(rafId);
+  gameContainer.inert = true; // no double answers
+
+  if (log.length === 0) {
+    hintEl.textContent = "";
+    for (const b of buttons) b.classList.remove("glow");
+  }
+
+  const part = parts[current];
+  const choice = button.textContent!;
+  const ms = Math.max(0, Math.round(time - partStart));
+  const correct = choice === part.answers[0];
+  log.push({ partId: part.id, choice, ms });
+
+  if (mode === "v") {
+    if (!correct) return void gameOver("selection");
+    total += pointsFor(ms);
+    totalEl.textContent = total.toLocaleString();
+    button.classList.add("reward");
+  }
+
+  if (current === parts.length - 1) return void gameOver("win");
+
+  current++;
+  for (const b of buttons) b.textContent = "";
+  pointsEl.textContent = "";
+  void showPart(current, gameNumber);
+}
+
+// ---- Step 7: game over -------------------------------------------------------
+
+async function gameOver(endType: EndType) {
+  cancelAnimationFrame(rafId);
+  gameContainer.inert = true;
+  const thisGame = gameNumber;
+
+  const finish: FinishRequest = {
+    token,
+    endType,
+    answers: log,
+    uuid: getOrCreateUUID(),
+    connection: (navigator as Navigator & { connection?: { effectiveType?: string } }).connection?.effectiveType ?? null,
+    device: {
+      lang: navigator.language,
+      mobile: "ontouchstart" in window,
+      screenSize: `${window.innerWidth} x ${window.innerHeight}`,
+      userAgent: navigator.userAgent,
+    },
+    replay,
+  };
+
+  // The request and the animation run at the same time.
+  const finishing = postJSON<FinishResponse>("/api/game/finish", finish, { keepalive: true });
+  finishing.catch(() => {});
+  if (endType !== "win") await explode();
+  if (thisGame !== gameNumber) return;
+
+  showGameOverScreen(endType);
+
+  try {
+    showResults(await finishing);
+  } catch (error) {
+    console.error(error);
+    scoreboardOffsetEl.textContent = "This game couldn't be saved. Check your connection.";
+  }
+}
+
+function explode(): Promise<void> {
+  return new Promise((resolve) => {
+    const last = buttons[buttons.length - 1];
+    const done = () => {
+      last.removeEventListener("transitionend", onEnd);
+      resolve();
+    };
+    const onEnd = (event: TransitionEvent) => {
+      if (event.propertyName === "transform") done();
+    };
+    last.addEventListener("transitionend", onEnd);
+    setTimeout(done, 800); // reduced motion has no transition to wait for
+    for (const button of buttons) button.dataset.boom = "true";
+  });
+}
+
+function showGameOverScreen(endType: EndType) {
+  body.dataset.gameOver = "true";
+  body.dataset.gameEndType = endType;
+  window.scrollTo(0, 0);
+
+  const correctCount = log.filter((entry) => entry.choice === partsById.get(entry.partId)!.answers[0]).length;
+
+  if (mode === "v") {
+    gameOverTitle.textContent = `You ${endType === "win" ? "Win" : "Lose"}!`;
+    finalScoreEl.textContent = total.toLocaleString(); // the browser's total until the server confirms it
+    correctEl.textContent = `${correctCount} out of ${parts.length}`;
+    funScoreEl.textContent = funScore(total);
+  } else {
+    rookieScoreEl.textContent = `${correctCount} correct out of ${parts.length}`;
+    renderRookieResults();
+  }
+}
+
+function funScore(score: number): string {
+  const messages: Record<number, string> = {
+    0: "Don't Give Up!",
+    13: "Bad Luck.",
+    69: "Nice.",
+    420: "Blaze It.",
+    666: "Hail Satan.",
+    777: "Jackpot.", // Suggested by Brennan
+  };
+  return messages[score] ?? "";
+}
+
+function renderRookieResults() {
+  const fragment = document.createDocumentFragment();
+  for (const entry of log) {
+    const part = partsById.get(entry.partId)!;
+    const correct = entry.choice === part.answers[0];
+
+    const li = document.createElement("li");
+    li.className = `rookie-answer ${correct ? "correct" : "incorrect"}`;
+
+    const images = document.createElement("div");
+    images.className = "rookie-images";
+    part.images.forEach((image, i) => {
+      const img = new Image(400, 300);
+      img.src = image.src;
+      img.alt = `Part photo, view ${i + 1} of ${part.images.length}`;
+      img.loading = "lazy";
+      images.append(img);
+    });
+
+    const answerContainer = document.createElement("div");
+    answerContainer.className = "answer-container";
+    const background = document.createElement("div");
+    background.className = "answer-background";
+    const label = document.createElement("div");
+    label.className = "answer";
+    label.textContent = correct ? "Correct" : "Wrong";
+    answerContainer.append(background, label);
+
+    li.append(images, answerContainer);
+    fragment.append(li);
+  }
+  rookieResultsEl.replaceChildren(fragment);
+}
+
+// ---- Steps 8–9: the server's result, scoreboard and name entry ---------------
+
+function showResults(result: FinishResponse) {
+  if (result.mode !== "v") return;
+  statId = result.statId;
+
+  finalScoreEl.textContent = result.score.toLocaleString();
+  funScoreEl.textContent = funScore(result.score);
+  if (result.deducted > 0) {
+    funScoreEl.textContent = `${result.deducted.toLocaleString()} points were deducted for time away from the game.`;
+  }
+
+  renderScoreboard(scoreboardBody, result.scoreboard, result.statId);
+  scoreboardOffsetEl.textContent = scoreboardMessage(result);
+  document.querySelector(`#scoreboard-${result.statId}`)?.scrollIntoView({ block: "center" });
+
+  if (result.qualifies && result.nameToken) {
+    nameToken = result.nameToken;
+    nameInput.value = localStorage.getItem("lastPlayerName") ?? "";
+    nameDialog.showModal();
+    nameInput.select();
+  }
+}
+
+function scoreboardMessage(result: FinishResponse): string {
+  const rows = result.scoreboard;
+  if (!rows.length || result.score === 0) return "";
+
+  const seconds = (points: number) => ((points * MS_PER_POINT) / 1000).toFixed(2);
+  const points = (n: number) => `${n.toLocaleString()} point${n === 1 ? "" : "s"}`;
+
+  if (result.rank === 1) {
+    const next = rows.find((row) => row.id !== result.statId);
+    if (!next) return "New first place!";
+    if (next.score === result.score) {
+      return `Tied for first place! 1 point (${seconds(1)} seconds) away from being alone in first place!`;
+    }
+    const ahead = result.score - next.score;
+    return `New first place! ${points(ahead)} (${seconds(ahead)} seconds) ahead of the previous first place!`;
+  }
+
+  if (result.qualifies) {
+    const behind = rows[0].score + 1 - result.score;
+    return `${points(behind)} (${seconds(behind)} seconds) from first place!`;
+  }
+
+  const behind = rows[rows.length - 1].score + 1 - result.score;
+  return `${points(behind)} (${seconds(behind)} seconds) from the scoreboard!`;
+}
+
+nameForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const name = cleanName(nameInput.value);
+  if (!name || !nameToken) return;
+
+  const submit = nameForm.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  submit.disabled = true;
+  try {
+    const saved = await postJSON<NameResponse>("/api/game/name", { nameToken, name });
+    localStorage.setItem("lastPlayerName", saved.name);
+    nameToken = null;
+    const row = document.querySelector(`#scoreboard-${statId}`);
+    const cell = row?.querySelector(".player-name");
+    if (cell) cell.textContent = saved.name;
+    nameDialog.close();
+    row?.scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (error) {
+    console.error(error);
+    alert("Your name couldn't be saved. Please try again.");
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+$("#cancel-player-name").addEventListener("click", () => nameDialog.close());
+
+// ---- Play again, switching modes, sharing ------------------------------------
+
+$("#play-again").addEventListener("click", () => {
+  replay = true;
+  void newGame();
+});
+
+for (const button of modeButtons) {
+  button.addEventListener("click", () => {
+    mode = button.dataset.gameMode === "r" ? "r" : "v";
+    localStorage.setItem("gameMode", mode);
+    replay = true;
+    void newGame();
+  });
+}
+
+if ("share" in navigator) {
+  shareButton.hidden = false;
+  shareButton.addEventListener("click", () => {
+    navigator
+      .share({
+        url: "https://www.namethatpart.com",
+        text: `Think you're a real bicycle nerd? Test your skills with "Name That Part"!`,
+        title: "Name That Part - Bicycle Game",
+      })
+      .catch(() => {}); // the player closed the share sheet
+  });
+}
+
+// ---- Helpers -----------------------------------------------------------------
+
+function getOrCreateUUID(): string {
+  let uuid = localStorage.getItem("uuid");
+  if (!uuid) {
+    // 8 hex characters, matching v2's existing ids.
+    uuid = crypto.randomUUID().slice(0, 8);
+    localStorage.setItem("uuid", uuid);
+  }
+  return uuid;
+}
+
+/** Puts the page back to its starting state, for the first game and every replay. */
+function resetScreen() {
+  cancelAnimationFrame(rafId);
+  if (nameDialog.open) nameDialog.close();
+
+  body.dataset.gameMode = mode;
+  body.dataset.gameOver = "false";
+  delete body.dataset.gameEndType;
+  for (const button of modeButtons) button.classList.toggle("active", button.dataset.gameMode === mode);
+
+  gameContainer.inert = true;
+  for (const section of stageSections) section.dataset.blur = "true";
+  for (const slot of imageSlots) slot.dataset.blur = "true";
+  hintEl.textContent = hintText;
+  for (const button of buttons) {
+    button.textContent = "";
+    button.classList.add("glow");
+    button.classList.remove("reward");
+    delete button.dataset.boom;
+  }
+
+  pointsEl.textContent = String(START_POINTS);
+  pointsEl.classList.remove("flare");
+  totalEl.textContent = "0";
+
+  for (const el of [gameOverTitle, finalScoreEl, funScoreEl, correctEl, scoreboardOffsetEl, rookieScoreEl]) el.textContent = "";
+  rookieResultsEl.replaceChildren();
+  scoreboardBody.replaceChildren();
+
+  delete overlay.dataset.error;
+  countdownEl.innerHTML = spinnerMarkup;
+  countdownEl.dataset.color = "red";
+  overlay.hidden = mode !== "v";
+
+  window.scrollTo(0, 0);
+}
+
+void newGame();

@@ -1,0 +1,281 @@
+:is(h1, h2, h3) {
+  text-align: center;
+}
+
+h1 {
+  font-size: 5rem;
+  margin: 0.5rem 0 0 0;
+}
+
+h2 {
+  font-size: 1.75rem;
+  margin: 0;
+}
+
+h3 {
+  font-size: 1.55rem;
+  margin: 0.5rem;
+}
+
+#camera {
+  width: 100vw;
+  overflow-x: hidden;
+}
+
+#film-roll {
+  display: flex;
+}
+
+.animate-film-roll {
+  animation: scroll 25s linear infinite;
+}
+
+.roll {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.cell {
+  width: 400px;
+  height: 300px;
+}
+
+@keyframes scroll {
+  0% {
+    /* I want to hide 100px of the first image in 
+    the film strip to help the second image be 
+    flagged as the LCP so I can focus my
+    preloading techniques - LM */
+    transform: translateX(-100px);
+  }
+
+  100% {
+    transform: translateX(-2100px);
+  }
+}
+
+@media (max-width: 1026px) {
+  .cell {
+    width: 200px;
+    height: 150px;
+  }
+
+  @keyframes scroll {
+    0% {
+      transform: translateX(-100px);
+    }
+
+    100% {
+      transform: translateX(-1100px);
+    }
+  }
+}
+
+#game-title {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--text-color);
+}
+
+@media (max-width: 1026px) {
+  h1 {
+    font-size: 2rem;
+  }
+
+  h2 {
+    font-size: 1.15rem;
+    text-wrap: balance;
+  }
+
+  #game-title {
+    position: static;
+    background: transparent;
+  }
+}
+
+#news {
+  max-width: 80ch;
+  margin: 0 auto;
+  line-height: 1.35;
+}
+
+#article-container {
+  height: 30rem;
+  overflow: auto;
+  border: var(--btn-border);
+  width: 90%;
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+#article-container article {
+  border-bottom: 2px solid var(--btn-border-color);
+}
+
+.article-title {
+  margin-bottom: 0;
+}
+
+address {
+  font-size: 0.9rem;
+}
+
+.publish-date {
+  margin-top: 0;
+  font-size: 0.8rem;
+}
+
+main ul {
+  padding: 0 2rem;
+  font-size: 1.25rem;
+}
+
+main li {
+  padding: 0 0 0.5rem 0;
+}
+
+#difficulty {
+  display: flex;
+  justify-content: space-evenly;
+  text-align: center;
+  border: none;
+}
+
+#difficulty legend {
+  padding-top: 0.75rem;
+}
+
+#difficulty .toggle-container {
+  --toggle-width: 20rem;
+  --toggle-height: 2.5rem;
+  --toggle-padding: 0.5rem;
+
+  position: relative;
+  width: var(--toggle-width);
+  height: calc(var(--toggle-height) + var(--toggle-padding) * 2);
+  background-color: var(--btn-color);
+  border-radius: 100vw;
+  padding: 0.5rem;
+}
+
+@media (min-width: 768px) {
+  #difficulty .toggle-container {
+    --toggle-width: 30rem;
+  }
+}
+
+#difficulty .toggle-slider {
+  width: calc(var(--toggle-width) / 2 - (var(--toggle-padding) * 2));
+  height: var(--toggle-height);
+  background-color: var(--rules-background);
+  border-radius: 100vw;
+
+  transition-property: transform;
+  transition-timing-function: ease-in-out;
+  transition-duration: 250ms;
+}
+
+#difficulty[data-game-mode="v"] .toggle-slider {
+  transform: translateX(calc(var(--toggle-width) / 2));
+}
+
+#difficulty .toggle-labels {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  position: absolute;
+  inset: 0;
+}
+
+.toggle-labels label {
+  display: block;
+  height: var(--toggle-height);
+  width: calc(var(--toggle-width) / 2);
+  align-content: center;
+  font-size: calc(var(--toggle-height) * 0.5);
+  font-weight: bold;
+}
+
+#difficulty .label-container {
+  position: relative;
+}
+
+#difficulty input {
+  appearance: none;
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  inset: 0;
+  cursor: pointer;
+  border-radius: 100vw;
+}
+
+#rules-container {
+  border-radius: 1rem;
+  border: 2px solid var(--btn-border-color);
+  width: var(--rules-width);
+  max-width: var(--rules-max-width);
+  overflow-x: hidden;
+  margin: 0 auto 1rem auto;
+  background: var(--rules-background);
+  color: white;
+}
+
+#rules-wrapper {
+  display: flex;
+  transform: translateX(-0);
+
+  transition-property: transform;
+  transition-duration: 400ms;
+  transition-timing-function: ease-out;
+}
+
+#rules-r,
+#rules-v {
+  padding: 0.25rem;
+  flex-shrink: 0;
+  width: var(--rules-width);
+  max-width: var(--rules-max-width);
+}
+
+#total-parts {
+  font-weight: bold;
+}
+
+#start-game-button {
+  --sparkle-color-1: #ff00cc;
+  --sparkle-color-2: #33ccff;
+  --sparkle-color-3: #ffcc00;
+
+  font-size: 2.5rem;
+  font-weight: bold;
+  padding: 1.5rem 2rem;
+  text-decoration: none;
+  display: block;
+  margin: 1rem auto;
+  width: fit-content;
+  background: linear-gradient(135deg, var(--sparkle-color-1), var(--sparkle-color-2), var(--sparkle-color-3), var(--sparkle-color-2), var(--sparkle-color-1));
+  background-size: 400% 400%;
+  color: white;
+  -webkit-text-stroke: 2px black;
+  border: none;
+  border-radius: 0.5rem;
+  box-shadow: 0 0 15px rgba(255, 255, 255, 0.7), 0 4px 6px rgba(0, 0, 0, 0.3);
+  animation: sparkle-move 4s ease infinite;
+  paint-order: stroke;
+  text-shadow: 2px 2px 6px black;
+}
+
+@keyframes sparkle-move {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}

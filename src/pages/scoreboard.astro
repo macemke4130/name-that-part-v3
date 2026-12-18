@@ -1,0 +1,48 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { SCOREBOARD_SIZE } from "../../shared/rules.ts";
+import "../styles/scoreboard.css";
+---
+
+<Layout title="Scoreboard">
+  <main>
+    <h1>Name That Part</h1>
+    <h2>Scoreboard <br />Top {SCOREBOARD_SIZE}</h2>
+    <table id="scoreboard">
+      <thead>
+        <tr>
+          <th scope="col">Rank</th>
+          <th scope="col">Name</th>
+          <th scope="col">Final Score</th>
+          <th scope="col">Parts Named</th>
+          <th scope="col">Date</th>
+        </tr>
+      </thead>
+      <tbody data-active="false"></tbody>
+    </table>
+    <div id="scoreboard-disclaimer" aria-live="polite"></div>
+  </main>
+</Layout>
+
+<script>
+  import { SCOREBOARD_SIZE } from "../../shared/rules.ts";
+  import type { ScoreboardRow } from "../../shared/types.ts";
+  import { getJSON } from "../scripts/api.ts";
+  import { renderScoreboard } from "../scripts/scoreboard-table.ts";
+
+  const tbody = document.querySelector<HTMLTableSectionElement>("#scoreboard tbody")!;
+  const disclaimer = document.querySelector<HTMLElement>("#scoreboard-disclaimer")!;
+
+  try {
+    const rows = await getJSON<ScoreboardRow[]>("/api/stats/scoreboard");
+    renderScoreboard(tbody, rows);
+    tbody.dataset.active = "true";
+
+    const lastRank = rows.at(-1)?.rank ?? 0;
+    if (rows.length === SCOREBOARD_SIZE && lastRank !== SCOREBOARD_SIZE) {
+      disclaimer.textContent = `The last rank is not ${SCOREBOARD_SIZE} because there are tie games in the scoreboard.`;
+    }
+  } catch {
+    disclaimer.textContent = "The scoreboard couldn't be loaded. Please try again in a moment.";
+  }
+</script>

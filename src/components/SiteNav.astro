@@ -1,0 +1,41 @@
+<button id="nav-hamburger" aria-label="Open Menu" aria-expanded="false" aria-controls="site-nav-container">
+  <div class="hamburger-layer" aria-hidden="true"></div>
+  <div class="hamburger-layer" aria-hidden="true"></div>
+  <div class="hamburger-layer" aria-hidden="true"></div>
+</button>
+<div id="site-nav-container" hidden>
+  <nav id="site-nav">
+    <a href="/">Home</a>
+    <a href="/about">About</a>
+    <a href="/scoreboard">Scoreboard</a>
+    <button id="close-nav-button">Close Menu</button>
+  </nav>
+</div>
+<div id="site-nav-curtain" aria-hidden="true"></div>
+
+<script>
+  const hamburger = document.querySelector<HTMLButtonElement>("#nav-hamburger")!;
+  const container = document.querySelector<HTMLDivElement>("#site-nav-container")!;
+
+  const toggle = () => {
+    const open = hamburger.getAttribute("aria-expanded") === "true";
+    if (open) {
+      hamburger.setAttribute("aria-label", "Open Menu");
+      hamburger.setAttribute("aria-expanded", "false");
+    } else {
+      container.hidden = false;
+      // Next frame, so the slide-in transition runs after `hidden` is removed.
+      requestAnimationFrame(() => {
+        hamburger.setAttribute("aria-label", "Close Menu");
+        hamburger.setAttribute("aria-expanded", "true");
+      });
+    }
+  };
+
+  container.addEventListener("transitionend", () => {
+    if (hamburger.getAttribute("aria-expanded") === "false") container.hidden = true;
+  });
+  hamburger.addEventListener("click", toggle);
+  document.querySelector("#close-nav-button")!.addEventListener("click", toggle);
+  document.querySelector("#site-nav-curtain")!.addEventListener("click", toggle);
+</script>
