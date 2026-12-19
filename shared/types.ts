@@ -45,7 +45,12 @@ export type DeviceInfo = {
   userAgent: string;
 };
 
-export type StartRequest = { mode: GameMode; quiz: string };
+export type StartRequest = {
+  mode: GameMode;
+  quiz: string;
+  /** false: no 3, 2, 1 before part 1 (a Veteran game started from the "Game over" bar). */
+  countdown?: boolean;
+};
 export type StartResponse = { token: string; countdownMs: number };
 
 export type FinishRequest = {

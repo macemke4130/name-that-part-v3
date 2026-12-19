@@ -24,6 +24,12 @@ export type GameClaims = {
   quiz: string;
   /** When the server issued the token (its clock started), epoch ms. */
   t: number;
+  /**
+   * The countdown the browser shows before part 1, in ms: COUNTDOWN_MS, or 0
+   * for a Veteran game started from the "Game over" bar (the bar was the
+   * countdown). Missing in tokens issued before this field existed.
+   */
+  cd?: number;
 };
 
 export type ScoredGame = {
@@ -105,7 +111,8 @@ export function scoreGame(
   if (claimedEnd !== endType) return reject("end_mismatch");
 
   // 3. Timing: the time claimed must fit inside the real time that passed.
-  const wall = now - claims.t - (veteran ? COUNTDOWN_MS : 0);
+  // Skipping the countdown can't help a cheater: it only counts more real time.
+  const wall = now - claims.t - (veteran ? (claims.cd ?? COUNTDOWN_MS) : 0);
   let deducted = 0;
   if (veteran) {
     const claimed = log.reduce((sum, entry) => sum + entry.ms, 0);

@@ -22,14 +22,17 @@ const UUID_PATTERN = /^[0-9a-f]{8}$/;
 const END_TYPE_COLUMN = { win: "w", selection: "s", timer: "t" } as const;
 
 game.post("/start", rateLimit({ limit: 30, windowMs: 60_000 }), (req, res) => {
-  const { mode, quiz } = req.body ?? {};
+  const { mode, quiz, countdown } = req.body ?? {};
   if (mode !== "r" && mode !== "v") return res.status(400).json({ error: "bad_mode" });
   // The page was built before the current parts were deployed: the browser reloads.
   if (quiz !== QUIZ_VERSION) return res.status(409).json({ error: "stale_quiz" });
 
+  // Veteran games have a 3, 2, 1 countdown, except one started from the
+  // "Game over" bar (countdown: false), where the bar was the countdown.
+  const countdownMs = mode === "v" && countdown !== false ? COUNTDOWN_MS : 0;
   const body: StartResponse = {
-    token: signGame({ v: 1, gid: randomUUID(), mode, quiz, t: Date.now() }),
-    countdownMs: mode === "v" ? COUNTDOWN_MS : 0,
+    token: signGame({ v: 1, gid: randomUUID(), mode, quiz, t: Date.now(), cd: countdownMs }),
+    countdownMs,
   };
   res.set("Cache-Control", "no-store").json(body);
 });

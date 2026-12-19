@@ -16,6 +16,7 @@ import type {
   GameMode,
   NameResponse,
   PartsData,
+  StartRequest,
   StartResponse,
 } from "../../../shared/types.ts";
 import { ApiError, postJSON } from "../api.ts";
@@ -134,23 +135,44 @@ function orderParts(): ClientPart[] {
   return [...shuffle(shuffled.filter((p) => easy.has(p.id))), ...shuffled.filter((p) => !easy.has(p.id))];
 }
 
-async function newGame() {
+/**
+ * The next Veteran game, set up during the "Game over" banner: parts picked
+ * and the first images loading. No server call: /start is sent when the bar
+ * fills, asking for no countdown (the bar was the countdown).
+ */
+type PreparedGame = {
+  parts: ClientPart[];
+  preloaded: Map<number, Promise<HTMLImageElement[]>>;
+};
+
+function prepareGame(): PreparedGame {
+  const list = orderParts();
+  const images = new Map<number, Promise<HTMLImageElement[]>>();
+  preloadPart(0, "high", list, images);
+  preloadPart(1, "low", list, images);
+  return { parts: list, preloaded: images };
+}
+
+async function newGame(prepared?: PreparedGame) {
   const thisGame = ++gameNumber;
   resetScreen();
   localStorage.setItem("gameMode", mode);
 
-  parts = orderParts();
+  parts = prepared?.parts ?? orderParts();
   current = 0;
   total = 0;
   log = [];
   token = "";
   nameToken = null;
-  preloaded = new Map();
+  preloaded = prepared?.preloaded ?? new Map();
   updateProgress();
 
   // Step 2: part 1 at high priority, part 2 at low.
   preloadPart(0, "high");
   preloadPart(1, "low");
+
+  // Started from the "Game over" bar: the bar was the countdown.
+  if (prepared) overlay.hidden = true;
 
   try {
     await preloaded.get(0);
@@ -162,7 +184,8 @@ async function newGame() {
   // Step 3: the server's clock starts when this request arrives.
   let start: StartResponse;
   try {
-    start = await postJSON<StartResponse>("/api/game/start", { mode, quiz: data.quiz });
+    const request: StartRequest = { mode, quiz: data.quiz, countdown: !prepared };
+    start = await postJSON<StartResponse>("/api/game/start", request);
   } catch (error) {
     // The page was built before the current parts were deployed.
     if (error instanceof ApiError && error.code === "stale_quiz") return location.reload();
@@ -205,12 +228,12 @@ async function loadImage({ src, w, h }: ClientImage, priority: "high" | "low"): 
   }
 }
 
-function preloadPart(index: number, priority: "high" | "low") {
-  const part = parts[index];
-  if (!part || preloaded.has(index)) return;
+function preloadPart(index: number, priority: "high" | "low", list = parts, into = preloaded) {
+  const part = list[index];
+  if (!part || into.has(index)) return;
   const promise = Promise.all(part.images.map((image) => loadImage(image, priority)));
   promise.catch(() => {}); // handled when the part is shown
-  preloaded.set(index, promise);
+  into.set(index, promise);
 }
 
 /** Resolves when the part's images are ready, retrying on a flaky connection. */
@@ -445,6 +468,10 @@ async function gameOver(endType: EndType) {
       },
       () => null,
     );
+    // Pick the next game's parts and load its first photos behind the banner,
+    // unless the player has probably walked away (2 timeouts in a row: they'll
+    // get a button instead).
+    const next = timeoutsInARow < 2 ? prepareGame() : null;
     await showVeteranEnd(endType);
     if (thisGame !== gameNumber) return; // the player switched modes meanwhile
 
@@ -465,7 +492,7 @@ async function gameOver(endType: EndType) {
       return;
     }
     replay = true;
-    void newGame();
+    void newGame(next ?? undefined);
     return;
   }
 

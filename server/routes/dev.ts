@@ -33,6 +33,7 @@ const NAMES = {
     mode: "Game mode: r = rookie, v = veteran",
     quiz: "Quiz version (data/quiz.json version) the game was played against",
     t: "When the game's clock started on the server, in epoch milliseconds",
+    cd: "Countdown before part 1, in ms (3750 for Veteran, 0 for Rookie or a game started from the Game over bar)",
     sid: "Scoreboard row this token may name (stats.id)",
     email: "Admin email address",
     permissions: "Admin permissions",
