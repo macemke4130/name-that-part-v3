@@ -8,8 +8,8 @@ export const START_POINTS = 500;
 export const MS_PER_POINT = 40;
 export const TURN_MS = 20_000;
 
-/** 3 → 2 → 1, each step 1250 ms. */
-export const COUNTDOWN_STEP_MS = 1250;
+/** Length of each step of the Veteran 3 → 2 → 1 countdown. Change this one number: the browser and the server both follow it. */
+export const COUNTDOWN_STEP_MS = 750;
 export const COUNTDOWN_MS = COUNTDOWN_STEP_MS * 3;
 
 export const SCOREBOARD_SIZE = 100;

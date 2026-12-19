@@ -877,31 +877,6 @@ body[data-game-mode="v"] #veteran-plug-text {
   }
 }
 
-/* ---- Mode line under the game ---- */
-
-#mode-line {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  margin: 1rem 0;
-  font-size: 0.9rem;
-  text-align: center;
-}
-
-#mode-line-switch {
-  margin: 0;
-  padding: 0.35rem 0.75rem;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-
-#mode-line-switch[hidden],
-body[data-game-over="true"] #mode-line {
-  display: none;
-}
-
 /* ---- Dialogs ---- */
 
 #how-to-play {

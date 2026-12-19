@@ -10,6 +10,7 @@
 import { Router, type Request, type Response } from "express";
 import { rateLimit } from "../rate-limit.ts";
 import { inspectToken } from "../tokens.ts";
+import { COUNTDOWN_MS } from "../../shared/rules.ts";
 
 export const dev = Router();
 dev.use(rateLimit({ limit: 60, windowMs: 60_000 }));
@@ -33,7 +34,7 @@ const NAMES = {
     mode: "Game mode: r = rookie, v = veteran",
     quiz: "Quiz version (data/quiz.json version) the game was played against",
     t: "When the game's clock started on the server, in epoch milliseconds",
-    cd: "Countdown before part 1, in ms (3750 for Veteran, 0 for Rookie or a game started from the Game over bar)",
+    cd: `Countdown before part 1, in ms (${COUNTDOWN_MS} for Veteran, 0 for Rookie or a game started from the Game over bar)`,
     sid: "Scoreboard row this token may name (stats.id)",
     email: "Admin email address",
     permissions: "Admin permissions",

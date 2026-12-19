@@ -44,7 +44,7 @@ const ROOKIE_RIGHT_MS = 600;
 const ROOKIE_WRONG_MS = 1400;
 // Veteran loss: how long the "Game over" banner (and its progress bar) shows
 // before a new Veteran game starts.
-const VETERAN_END_MS = 5000;
+const VETERAN_END_MS = 3000;
 const endBanner = $("#game-over-banner");
 const endBannerReason = $("#game-over-banner-reason");
 const endBannerNext = $("#game-over-banner-next");
@@ -85,8 +85,6 @@ const modeButtons = [...document.querySelectorAll<HTMLButtonElement>("#play-mode
 const shareButton = $<HTMLButtonElement>("#share");
 
 const modeSwitchInputs = [...document.querySelectorAll<HTMLInputElement>('input[name="mode-switch"]')];
-const modeLineText = $("#mode-line-text");
-const modeLineSwitch = $<HTMLButtonElement>("#mode-line-switch");
 const howToPlayDialog = $<HTMLDialogElement>("#how-to-play");
 
 const nameDialog = $<HTMLDialogElement>("#player-name");
@@ -416,11 +414,14 @@ function showRookieFeedback(button: HTMLButtonElement, correct: boolean, correct
   }
   feedbackEl.textContent = correct ? "Right" : `Wrong, it's ${correctAnswer}`;
 
-  setTimeout(() => {
-    if (thisGame !== gameNumber) return; // a new game started meanwhile
-    clearFeedback();
-    nextPart();
-  }, correct ? ROOKIE_RIGHT_MS : ROOKIE_WRONG_MS);
+  setTimeout(
+    () => {
+      if (thisGame !== gameNumber) return; // a new game started meanwhile
+      clearFeedback();
+      nextPart();
+    },
+    correct ? ROOKIE_RIGHT_MS : ROOKIE_WRONG_MS,
+  );
 }
 
 function clearFeedback() {
@@ -689,7 +690,6 @@ function switchMode(next: GameMode) {
 for (const input of modeSwitchInputs) {
   input.addEventListener("change", () => switchMode(input.value === "v" ? "v" : "r"));
 }
-modeLineSwitch.addEventListener("click", () => switchMode("v"));
 
 for (const button of modeButtons) {
   button.addEventListener("click", () => switchMode(button.dataset.gameMode === "r" ? "r" : "v"));
@@ -733,7 +733,9 @@ function getOrCreateUUID(): string {
  */
 function randomHexDev(length: number): string {
   const bytes = crypto.getRandomValues(new Uint8Array(Math.ceil(length / 2)));
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("").slice(0, length);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, length);
 }
 
 /** Puts the page back to its starting state, for the first game and every replay. */
@@ -746,8 +748,6 @@ function resetScreen() {
   delete body.dataset.gameEndType;
   for (const button of modeButtons) button.classList.toggle("active", button.dataset.gameMode === mode);
   syncModeSwitch();
-  modeLineText.textContent = mode === "v" ? "Veteran mode · 20 seconds per part · one wrong answer ends the game" : "Rookie mode · no timer";
-  modeLineSwitch.hidden = mode === "v";
 
   gameContainer.inert = true;
   for (const section of stageSections) section.dataset.blur = "true";

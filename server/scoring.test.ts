@@ -65,7 +65,7 @@ describe("veteran scoring", () => {
 
   it("game started from the Game over bar (no countdown): the full real time counts", () => {
     const log = [right("a", 1000), wrong("b", 2000)];
-    // Honest: part 1 showed right after /start, no 3.75 s countdown.
+    // Honest: part 1 showed right after /start, no countdown.
     const honest = scoreGame(claims("v", 0), log, "selection", parts, T0 + 3000 + 400);
     assert.ok(honest.ok);
     assert.equal(honest.deducted, 0);

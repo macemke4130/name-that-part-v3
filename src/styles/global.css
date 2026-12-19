@@ -49,7 +49,7 @@ body {
   position: absolute;
   inset: 1rem auto auto 1rem;
   z-index: 2;
-  padding: 0.6rem;
+  padding: 0.4rem;
   block-size: 2rem;
   inline-size: 2rem;
   display: flex;
