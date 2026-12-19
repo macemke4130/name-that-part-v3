@@ -35,6 +35,12 @@ const stageSections = [...document.querySelectorAll<HTMLElement>("[data-stage]")
 const answersEl = $("#answer-buttons");
 const buttons = [...answersEl.querySelectorAll<HTMLButtonElement>("[data-quiz-button]")];
 const hintEl = $("#hint");
+const feedbackEl = $("#answer-feedback");
+
+// Rookie: how long the Right / Wrong feedback shows before the next part.
+// Wrong stays longer so there's time to read the correct answer.
+const ROOKIE_RIGHT_MS = 600;
+const ROOKIE_WRONG_MS = 1400;
 const hintText = hintEl.textContent ?? "";
 const pointsEl = $("#current-points");
 const totalEl = $("#total-points");
@@ -346,12 +352,40 @@ function answer(button: HTMLButtonElement, time: number) {
     button.classList.add("reward");
   }
 
+  if (mode === "r") return showRookieFeedback(button, correct, part.answers[0]);
+
+  nextPart();
+}
+
+function nextPart() {
   if (current === parts.length - 1) return void gameOver("win");
 
   current++;
   for (const b of buttons) b.textContent = "";
   pointsEl.textContent = "";
   void showPart(current, gameNumber);
+}
+
+/** Rookie only: marks the choice right or wrong (and shows the correct answer), then moves on. */
+function showRookieFeedback(button: HTMLButtonElement, correct: boolean, correctAnswer: string) {
+  const thisGame = gameNumber;
+  button.dataset.result = correct ? "right" : "wrong";
+  if (!correct) {
+    const answerButton = buttons.find((b) => b.textContent === correctAnswer);
+    if (answerButton) answerButton.dataset.result = "answer";
+  }
+  feedbackEl.textContent = correct ? "Right" : `Wrong, it's ${correctAnswer}`;
+
+  setTimeout(() => {
+    if (thisGame !== gameNumber) return; // a new game started meanwhile
+    clearFeedback();
+    nextPart();
+  }, correct ? ROOKIE_RIGHT_MS : ROOKIE_WRONG_MS);
+}
+
+function clearFeedback() {
+  for (const b of buttons) delete b.dataset.result;
+  feedbackEl.textContent = "";
 }
 
 // ---- Step 7: game over -------------------------------------------------------
@@ -654,6 +688,7 @@ function resetScreen() {
     button.classList.remove("reward");
     delete button.dataset.boom;
   }
+  clearFeedback();
 
   pointsEl.textContent = String(START_POINTS);
   pointsEl.classList.remove("flare");

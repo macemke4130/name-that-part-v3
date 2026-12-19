@@ -979,3 +979,99 @@ html:has(body[data-game-mode="v"][data-game-over="false"]),
 body[data-game-mode="v"][data-game-over="false"] {
   overscroll-behavior-y: none;
 }
+
+/* ---- Rookie: Right / Wrong feedback on the chosen answer ---- */
+
+[data-quiz-button][data-result="right"] {
+  background: rgb(22 128 61);
+  border-color: rgb(134 239 172);
+  color: #fff;
+  animation: answer-right 350ms ease-out;
+}
+
+[data-quiz-button][data-result="wrong"] {
+  background: rgb(160 20 20);
+  border-color: rgb(252 165 165);
+  color: #fff;
+  animation: answer-wrong 400ms ease-in-out;
+}
+
+/* The correct answer, after a wrong pick. */
+[data-quiz-button][data-result="answer"] {
+  border-color: rgb(134 239 172);
+  box-shadow: 0 0 0 3px rgb(34 197 94);
+  color: #fff;
+}
+
+[data-quiz-button][data-result] {
+  position: relative;
+}
+
+/* A tag on the top edge: words, not only the symbol or the color, since a ✓
+   can mean "wrong" in some countries' schools and red/green is hard for
+   color-blind players. Outside the text, so long names don't reflow. */
+[data-quiz-button][data-result="right"]::after,
+[data-quiz-button][data-result="wrong"]::after {
+  position: absolute;
+  inset: 0 auto auto 50%;
+  translate: -50% -50%;
+  z-index: 1;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  border-radius: 999px;
+  color: #fff;
+}
+
+[data-quiz-button][data-result="right"]::after {
+  content: "✓ Right!";
+  content: "✓ Right!" / ""; /* screen readers already hear it from #answer-feedback */
+  background: rgb(21 101 50);
+  border: 1px solid rgb(134 239 172);
+}
+
+[data-quiz-button][data-result="wrong"]::after {
+  content: "✗ Wrong";
+  content: "✗ Wrong" / "";
+  background: rgb(127 16 16);
+  border: 1px solid rgb(252 165 165);
+}
+
+@keyframes answer-right {
+  0% {
+    scale: 1;
+  }
+
+  45% {
+    scale: 1.06;
+  }
+
+  100% {
+    scale: 1;
+  }
+}
+
+@keyframes answer-wrong {
+  0%,
+  100% {
+    translate: 0;
+  }
+
+  20%,
+  60% {
+    translate: -8px 0;
+  }
+
+  40%,
+  80% {
+    translate: 8px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-quiz-button][data-result] {
+    animation: none;
+  }
+}
