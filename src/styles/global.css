@@ -18,6 +18,12 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* Scrolling inside a box (like the scoreboard table) doesn't spill over and
+   scroll the page. Not on html/body, so pull-to-refresh works; the game page
+   turns it off only during Veteran play (play.css). */
+*:not(html, body) {
   overscroll-behavior: none;
 }
 

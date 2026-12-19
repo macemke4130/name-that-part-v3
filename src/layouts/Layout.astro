@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import { getImage } from "astro:assets";
 import SiteNav from "../components/SiteNav.astro";
+import DevMemory from "../components/DevMemory.astro";
 import { partImage } from "../lib/parts";
 
 interface Props {
@@ -62,5 +63,6 @@ const ogImageUrl = new URL(ogImage.src, Astro.site);
       )
     }
     <slot />
+    {import.meta.env.DEV && <DevMemory />}
   </body>
 </html>

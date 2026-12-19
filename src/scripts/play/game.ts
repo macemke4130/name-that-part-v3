@@ -58,6 +58,13 @@ const scoreboardBody = $<HTMLTableSectionElement>("#scoreboard tbody");
 const modeButtons = [...document.querySelectorAll<HTMLButtonElement>("#play-mode-buttons button")];
 const shareButton = $<HTMLButtonElement>("#share");
 
+const modeSwitchInputs = [...document.querySelectorAll<HTMLInputElement>('input[name="mode-switch"]')];
+const modeLineText = $("#mode-line-text");
+const modeLineSwitch = $<HTMLButtonElement>("#mode-line-switch");
+const switchDialog = $<HTMLDialogElement>("#switch-mode-dialog");
+const switchDialogTitle = $("#switch-mode-title");
+const howToPlayDialog = $<HTMLDialogElement>("#how-to-play");
+
 const nameDialog = $<HTMLDialogElement>("#player-name");
 const nameForm = $<HTMLFormElement>("#player-form-container");
 const nameInput = $<HTMLInputElement>("#player-name-text");
@@ -72,13 +79,15 @@ const partsById = new Map(data.parts.map((part) => [part.id, part]));
 
 // ---- State -------------------------------------------------------------------
 
-let mode: GameMode = localStorage.getItem("gameMode") === "r" ? "r" : "v";
+// First-time visitors (nothing saved yet) play Rookie: no timer, nothing to lose.
+let mode: GameMode = localStorage.getItem("gameMode") === "v" ? "v" : "r";
 let parts: ClientPart[] = [];
 let current = 0;
 let total = 0;
 let log: AnswerLogEntry[] = [];
 let token = "";
 let replay = false;
+let gamesFinished = 0;
 let nameToken: string | null = null;
 let statId = 0;
 
@@ -105,6 +114,7 @@ function orderParts(): ClientPart[] {
 async function newGame() {
   const thisGame = ++gameNumber;
   resetScreen();
+  localStorage.setItem("gameMode", mode);
 
   parts = orderParts();
   current = 0;
@@ -118,6 +128,7 @@ async function newGame() {
   // Step 2: part 1 at high priority, part 2 at low.
   preloadPart(0, "high");
   preloadPart(1, "low");
+
   try {
     await preloaded.get(0);
   } catch {
@@ -349,6 +360,7 @@ async function gameOver(endType: EndType) {
   cancelAnimationFrame(rafId);
   gameContainer.inert = true;
   const thisGame = gameNumber;
+  gamesFinished++;
 
   const finish: FinishRequest = {
     token,
@@ -544,13 +556,43 @@ $("#play-again").addEventListener("click", () => {
   void newGame();
 });
 
+/** Starts a new game in `next` mode. A mode can't change mid-game: it's signed into the game token at the start. */
+function switchMode(next: GameMode) {
+  mode = next;
+  replay = gamesFinished > 0;
+  void newGame();
+}
+
+/** Switches right away, or asks first if a game is in progress (at least one answer, not over). */
+function requestMode(next: GameMode) {
+  if (next === mode && body.dataset.gameOver !== "true") return syncModeSwitch();
+  const inProgress = log.length > 0 && body.dataset.gameOver !== "true";
+  if (!inProgress) return switchMode(next);
+
+  switchDialogTitle.textContent = `Start a new ${next === "v" ? "Veteran" : "Rookie"} game?`;
+  switchDialog.returnValue = "";
+  switchDialog.dataset.next = next;
+  switchDialog.showModal();
+}
+
+switchDialog.addEventListener("close", () => {
+  if (switchDialog.returnValue === "confirm") switchMode(switchDialog.dataset.next === "v" ? "v" : "r");
+  else syncModeSwitch(); // put the header switch back
+});
+
+for (const input of modeSwitchInputs) {
+  input.addEventListener("change", () => requestMode(input.value === "v" ? "v" : "r"));
+}
+modeLineSwitch.addEventListener("click", () => requestMode("v"));
+
 for (const button of modeButtons) {
-  button.addEventListener("click", () => {
-    mode = button.dataset.gameMode === "r" ? "r" : "v";
-    localStorage.setItem("gameMode", mode);
-    replay = true;
-    void newGame();
-  });
+  button.addEventListener("click", () => switchMode(button.dataset.gameMode === "r" ? "r" : "v"));
+}
+
+$("#how-to-play-button").addEventListener("click", () => howToPlayDialog.showModal());
+
+function syncModeSwitch() {
+  for (const input of modeSwitchInputs) input.checked = input.value === mode;
 }
 
 if ("share" in navigator) {
@@ -572,10 +614,20 @@ function getOrCreateUUID(): string {
   let uuid = localStorage.getItem("uuid");
   if (!uuid) {
     // 8 hex characters, matching v2's existing ids.
-    uuid = crypto.randomUUID().slice(0, 8);
+    uuid = import.meta.env.DEV ? randomHexDev(8) : crypto.randomUUID().slice(0, 8);
     localStorage.setItem("uuid", uuid);
   }
   return uuid;
+}
+
+/**
+ * Dev only. crypto.randomUUID() exists only on secure pages (HTTPS or
+ * localhost), so it's missing when a phone opens the dev server by LAN IP
+ * (http://192.168.x.x). crypto.getRandomValues() works on any page.
+ */
+function randomHexDev(length: number): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(Math.ceil(length / 2)));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("").slice(0, length);
 }
 
 /** Puts the page back to its starting state, for the first game and every replay. */
@@ -587,6 +639,10 @@ function resetScreen() {
   body.dataset.gameOver = "false";
   delete body.dataset.gameEndType;
   for (const button of modeButtons) button.classList.toggle("active", button.dataset.gameMode === mode);
+  syncModeSwitch();
+  modeLineText.textContent = mode === "v" ? "Veteran mode · 20 seconds per part · one wrong answer ends the game" : "Rookie mode · no timer";
+  modeLineSwitch.hidden = mode === "v";
+  if (switchDialog.open) switchDialog.close();
 
   gameContainer.inert = true;
   for (const section of stageSections) section.dataset.blur = "true";

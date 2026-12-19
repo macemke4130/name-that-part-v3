@@ -37,9 +37,14 @@ app.use("/api", api);
 
 // ---- Static site built by Astro -------------------------------------------
 app.get(["/admin", "/admin/"], (_req, res) => res.redirect("/admin/login"));
+// The game used to live at /play; it's the home page now. Keep the query string.
+app.get(["/play", "/play.html"], (req, res) => {
+  const query = req.originalUrl.indexOf("?");
+  res.redirect(301, query === -1 ? "/" : `/${req.originalUrl.slice(query)}`);
+});
 app.use(
   express.static(dist, {
-    extensions: ["html"], // /play and /play.html both work
+    extensions: ["html"], // /about and /about.html both work
     setHeaders(res, filePath) {
       if (filePath.includes(`${path.sep}_astro${path.sep}`)) {
         // Content-hashed file names: a changed file gets a new URL, so cache forever.

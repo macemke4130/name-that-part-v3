@@ -1,0 +1,184 @@
+---
+// Development-only memory readout, rendered by Layout.astro only under
+// `astro dev` (import.meta.env.DEV), so it never appears in the built site.
+// Drag the summary line to move it; the position is saved in localStorage
+// ("devMemoryPosition") and the open/collapsed state in "devMemoryOpen".
+//
+// Memory comes from performance.memory, a Chromium-only API (Chrome, Edge,
+// Brave): it measures the page's JavaScript heap, not images or the DOM.
+// Other browsers show "not available". The DOM element count works everywhere.
+// Hidden on phones and other touch-first devices (see the media query below).
+---
+
+<details id="dev-memory" open>
+  <summary>RAM <span id="dev-memory-summary">…</span></summary>
+  <dl>
+    <dt>JS heap used</dt>
+    <dd id="dev-memory-used">–</dd>
+    <dt>Peak used</dt>
+    <dd id="dev-memory-peak">–</dd>
+    <dt>JS heap reserved</dt>
+    <dd id="dev-memory-total">–</dd>
+    <dt>JS heap limit</dt>
+    <dd id="dev-memory-limit">–</dd>
+    <dt>DOM elements</dt>
+    <dd id="dev-memory-dom">–</dd>
+  </dl>
+  <p id="dev-memory-note" hidden>Memory is only available in Chrome, Edge and other Chromium browsers.</p>
+</details>
+
+<script>
+  type HeapMemory = { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number };
+
+  const panel = document.querySelector<HTMLDetailsElement>("#dev-memory")!;
+  const field = (id: string) => document.querySelector<HTMLElement>(`#dev-memory-${id}`)!;
+  const STORAGE_KEY = "devMemoryOpen";
+
+  // Remember whether the panel was left open or collapsed.
+  panel.open = localStorage.getItem(STORAGE_KEY) !== "false";
+  panel.addEventListener("toggle", () => localStorage.setItem(STORAGE_KEY, String(panel.open)));
+
+  const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  let peak = 0;
+
+  function update() {
+    const memory = (performance as Performance & { memory?: HeapMemory }).memory;
+    field("dom").textContent = document.getElementsByTagName("*").length.toLocaleString();
+
+    if (!memory) {
+      field("summary").textContent = "n/a";
+      field("note").hidden = false;
+      return;
+    }
+    peak = Math.max(peak, memory.usedJSHeapSize);
+    field("summary").textContent = mb(memory.usedJSHeapSize);
+    field("used").textContent = mb(memory.usedJSHeapSize);
+    field("peak").textContent = mb(peak);
+    field("total").textContent = mb(memory.totalJSHeapSize);
+    field("limit").textContent = mb(memory.jsHeapSizeLimit);
+  }
+
+  update();
+  setInterval(update, 1000);
+
+  // ---- Dragging: grab the summary line and move the panel anywhere ----------
+  // A short click still collapses/expands it; moving more than a few pixels
+  // turns the gesture into a drag and cancels the toggle.
+  const POSITION_KEY = "devMemoryPosition";
+  const DRAG_THRESHOLD_PX = 4;
+  const summary = panel.querySelector("summary")!;
+  let position: { x: number; y: number } | null = null;
+
+  /** Moves the panel, kept fully inside the window. */
+  function place(x: number, y: number) {
+    const maxX = Math.max(0, window.innerWidth - panel.offsetWidth);
+    const maxY = Math.max(0, window.innerHeight - panel.offsetHeight);
+    position = { x: Math.round(Math.min(Math.max(0, x), maxX)), y: Math.round(Math.min(Math.max(0, y), maxY)) };
+    panel.style.inset = `${position.y}px auto auto ${position.x}px`;
+  }
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(POSITION_KEY) ?? "null");
+    if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) place(saved.x, saved.y);
+  } catch {
+    localStorage.removeItem(POSITION_KEY);
+  }
+
+  let drag: { pointerX: number; pointerY: number; startX: number; startY: number; moved: boolean } | null = null;
+  let suppressClick = false;
+
+  summary.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    const rect = panel.getBoundingClientRect();
+    drag = { pointerX: event.clientX, pointerY: event.clientY, startX: rect.left, startY: rect.top, moved: false };
+    summary.setPointerCapture(event.pointerId);
+  });
+
+  summary.addEventListener("pointermove", (event) => {
+    if (!drag) return;
+    const dx = event.clientX - drag.pointerX;
+    const dy = event.clientY - drag.pointerY;
+    if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+    drag.moved = true;
+    panel.dataset.dragging = "";
+    place(drag.startX + dx, drag.startY + dy);
+  });
+
+  const endDrag = () => {
+    if (drag?.moved && position) {
+      localStorage.setItem(POSITION_KEY, JSON.stringify(position));
+      suppressClick = true; // the click that follows a drag shouldn't toggle the panel
+    }
+    drag = null;
+    delete panel.dataset.dragging;
+  };
+  summary.addEventListener("pointerup", endDrag);
+  summary.addEventListener("lostpointercapture", endDrag);
+
+  summary.addEventListener("click", (event) => {
+    if (suppressClick) {
+      event.preventDefault();
+      suppressClick = false;
+    }
+  });
+
+  // Opening the panel or shrinking the window can push it off-screen: pull it back.
+  const keepInside = () => position && place(position.x, position.y);
+  panel.addEventListener("toggle", keepInside);
+  window.addEventListener("resize", keepInside);
+</script>
+
+<style>
+  /* Hidden on mobile: narrow screens and touch-first devices. */
+  @media (max-width: 767px), (pointer: coarse) {
+    #dev-memory {
+      display: none;
+    }
+  }
+
+  #dev-memory {
+    position: fixed;
+    inset: auto 0.5rem 0.5rem auto;
+    z-index: 2147483647;
+    padding: 0.35rem 0.6rem;
+    font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #e6e6e6;
+    background: rgb(0 0 0 / 80%);
+    border: 1px solid rgb(255 255 255 / 30%);
+    border-radius: 0.4rem;
+    pointer-events: auto;
+  }
+
+  summary {
+    cursor: grab;
+    user-select: none;
+    touch-action: none; /* let touch drags move the panel instead of scrolling the page */
+  }
+
+  #dev-memory[data-dragging] summary {
+    cursor: grabbing;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.1rem 0.75rem;
+    margin: 0.35rem 0 0;
+  }
+
+  dt {
+    color: #aaa;
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  p {
+    max-width: 16rem;
+    margin: 0.35rem 0 0;
+    color: #f5c46b;
+  }
+</style>

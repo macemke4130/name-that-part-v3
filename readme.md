@@ -19,13 +19,17 @@ This is version 3. Version 1 was built while I was learning React and GraphQL; v
 
 ### A game, in requests
 
-1. **Page load.** `play.html` already contains every part and its optimized image URLs, baked in at build time. No API call.
+1. **Page load.** The home page (`index.html`) is the game. It already contains every part and its optimized image URLs, baked in at build time. No API call.
 2. **`POST /api/game/start`.** Sent once part 1's images are decoded. The server starts its clock and returns a signed token. No database call.
 3. **Playing.** Answers are checked instantly in the browser and logged with how long each took.
 4. **`POST /api/game/finish`.** The server checks the token, replays the answer log with the shared rules, calculates the score itself, checks the claimed times against the real time that passed, and saves the game in one transaction. The response includes the scoreboard.
 5. **`POST /api/game/name`.** Only for a game that made the scoreboard, using a short-lived token that can name only that row, once.
 
 The browser's own total is only ever a preview; the scoreboard shows the server's number.
+
+### Modes
+
+The game starts as soon as the home page loads. First-time visitors play Rookie (no timer, no scoreboard). The mode switch in the header changes modes; mid-game it asks first, since a mode is signed into the game token and can't change during a game. A returning Veteran player goes straight into the countdown. `/play` redirects to `/`, and site news lives at `/news`.
 
 ## Development
 

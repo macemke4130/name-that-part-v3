@@ -32,11 +32,6 @@ main {
   padding-block-end: 0;
 }
 
-h1 {
-  text-align: center;
-  padding-top: 0.5rem;
-}
-
 section[aria-label="Images"] {
   display: flex;
   justify-content: space-between;
@@ -713,11 +708,6 @@ section#rookie-game-over::after {
   font-size: 1.5rem;
 }
 
-h1 {
-  font-size: 1rem;
-  margin: 0.25rem;
-}
-
 #difficulty-selection {
   text-align: center;
   margin: 0.5rem;
@@ -795,4 +785,197 @@ body[data-game-mode="v"] #veteran-plug-text {
   .spinner {
     animation: none;
   }
+}
+
+/* ---- Header: title, mode switch, how to play ---- */
+
+#game-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 4rem;
+  /* Room for the absolutely positioned hamburger on the left. */
+  padding: 0.5rem 1rem 0.5rem 4.25rem;
+}
+
+#game-header h1 {
+  font-size: 1.1rem;
+  margin: 0;
+  margin-inline-end: auto;
+  white-space: nowrap;
+}
+
+#mode-switch {
+  position: relative;
+  flex: none; /* never squeezed, so both columns stay equal and the slider lines up */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  padding: 0.2rem;
+  border: var(--btn-border);
+  border-radius: 999px;
+  background: var(--btn-color);
+}
+
+#mode-switch label {
+  position: relative;
+  z-index: 1;
+  display: block;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.9rem;
+  text-align: center;
+  border-radius: 999px;
+  cursor: pointer;
+  user-select: none;
+}
+
+#mode-switch input {
+  /* Invisible but still focusable and clickable through its label. */
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+#mode-switch label:has(input:checked) {
+  color: #fff;
+  font-weight: 600;
+}
+
+#mode-switch label:has(input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+.mode-slider {
+  position: absolute;
+  inset: 0.2rem auto 0.2rem 0.2rem;
+  inline-size: calc(50% - 0.2rem);
+  border-radius: 999px;
+  background: var(--rules-background);
+  transition: translate 150ms ease;
+}
+
+#mode-switch:has(input[value="v"]:checked) .mode-slider {
+  translate: 100% 0;
+}
+
+#how-to-play-button {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  inline-size: 2rem;
+  block-size: 2rem;
+  font-size: 1rem;
+  font-weight: 700;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+@media (max-width: 420px) {
+  #game-header {
+    gap: 0.5rem;
+    padding-inline-end: 0.5rem;
+  }
+
+  #game-header {
+    padding-inline-start: 3.75rem;
+  }
+
+  #game-header h1 {
+    font-size: 0.9rem;
+  }
+
+  #mode-switch label {
+    padding-inline: 0.55rem;
+    font-size: 0.8rem;
+  }
+}
+
+/* ---- Mode line under the game ---- */
+
+#mode-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 1rem 0;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+#mode-line-switch {
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+#mode-line-switch[hidden],
+body[data-game-over="true"] #mode-line {
+  display: none;
+}
+
+/* ---- Dialogs ---- */
+
+#switch-mode-dialog,
+#how-to-play {
+  max-inline-size: min(var(--rules-max-width), var(--rules-width));
+  border: var(--btn-border);
+  border-radius: 0.75rem;
+  padding: 1.25rem 1.5rem;
+}
+
+#switch-mode-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-block-start: 1.25rem;
+}
+
+#switch-mode-dialog button,
+#how-to-play button {
+  margin: 0;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+#how-to-play h2 {
+  margin-block-start: 0;
+}
+
+#how-to-play h3 {
+  margin-block-end: 0.25rem;
+}
+
+#how-to-play ul {
+  margin-block-start: 0;
+  padding-inline-start: 1.25rem;
+  line-height: 1.5;
+}
+
+#how-to-play form {
+  margin-block-start: 1rem;
+}
+
+/* After a Rookie game, Veteran is the next step: make it stand out. */
+body[data-game-mode="r"] #play-mode-buttons button[data-game-mode="v"] {
+  background: var(--rules-background);
+  color: #fff;
+}
+
+/* No pull-to-refresh during a Veteran game: an accidental pull would reload
+   the page and lose the game. Rookie games and game-over screens allow it. */
+html:has(body[data-game-mode="v"][data-game-over="false"]),
+body[data-game-mode="v"][data-game-over="false"] {
+  overscroll-behavior-y: none;
 }

@@ -1,0 +1,45 @@
+main {
+  max-width: 50rem;
+  line-height: 1.45;
+}
+
+h1 {
+  text-align: center;
+  margin: 1rem 0 0.5rem;
+  padding-inline: 3.5rem; /* clear of the hamburger */
+}
+
+#game-stats {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+  margin-block-end: 2rem;
+}
+
+#play-link {
+  margin-block-start: 0.75rem;
+  font-size: 1.25rem;
+}
+
+#article-container article {
+  padding-block: 0.5rem 1rem;
+  border-bottom: 1px solid var(--btn-border-color);
+}
+
+#article-container article:last-child {
+  border-bottom: none;
+}
+
+.article-title {
+  font-size: 1.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.publish-date {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+address {
+  font-size: 0.85rem;
+}

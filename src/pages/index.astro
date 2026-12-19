@@ -1,188 +1,219 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import FilmStrip from "../components/FilmStrip.astro";
-import { quiz } from "../lib/parts";
-import "../styles/index.css";
+import { buildPartsData, jsonForScript } from "../lib/parts";
+import { EASY_PART_IDS, SCOREBOARD_SIZE } from "../../shared/rules.ts";
+import "../styles/play.css";
 
-const updated = new Date(quiz.version).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
+// Build time: every part, with optimized image URLs, baked into the page.
+const partsData = await buildPartsData();
+
+// First-time visitors always start on one of the easy parts, so their photos
+// are the page's largest image. Preloaded from <head> for those visitors only.
+const easyImages = partsData.parts.filter((part) => EASY_PART_IDS.includes(part.id)).flatMap((part) => part.images.map((image) => image.src));
 ---
 
 <Layout>
-  <script slot="head" is:inline type="speculationrules">
-    { "prefetch": [{ "source": "list", "urls": ["/play"] }] }
+  <script slot="head" is:inline define:vars={{ easyImages }}>
+    if (!localStorage.getItem("uuid")) {
+      for (const href of easyImages) {
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "image";
+        link.href = href;
+        document.head.append(link);
+      }
+    }
   </script>
-  <Fragment slot="header">
-    <FilmStrip lcpIndex={1} />
-    <div id="game-title">
-      <h1>Name That Part!</h1>
-      <h2>The game for discerning bicycle mechanics and nerds alike.</h2>
-    </div>
-  </Fragment>
+
+  <div id="game-header" slot="header">
+    <h1>Name That Part</h1>
+    <fieldset id="mode-switch">
+      <legend class="sr-only">Game mode</legend>
+      <div class="mode-slider" aria-hidden="true"></div>
+      <label><input type="radio" name="mode-switch" value="r" />Rookie</label>
+      <label><input type="radio" name="mode-switch" value="v" />Veteran</label>
+    </fieldset>
+    <button id="how-to-play-button" type="button" aria-haspopup="dialog" aria-label="How to play">?</button>
+  </div>
+
+  <script is:inline>
+    // Before first paint, so veteran games show the start overlay instead of a flash of the game.
+    // First-time visitors (nothing saved) play Rookie.
+    document.body.dataset.gameMode = localStorage.getItem("gameMode") === "v" ? "v" : "r";
+    // Set the header switch now too, so its slider doesn't animate in on load.
+    document.querySelector(`input[name="mode-switch"][value="${document.body.dataset.gameMode}"]`).checked = true;
+    document.body.dataset.gameOver = "false";
+  </script>
+  <script is:inline id="parts-data" type="application/json" set:html={jsonForScript(partsData)} />
+
   <main>
-    <section aria-label="Game setup">
-      <fieldset id="difficulty" data-game-mode="v">
-        <legend>Choose Game Difficulty</legend>
-        <div class="toggle-container">
-          <div class="toggle-slider"></div>
-          <div class="toggle-labels">
-            <div class="label-container">
-              <label for="rookie">Rookie</label>
-              <input type="radio" id="rookie" name="gameMode" value="r" />
-            </div>
-            <div class="label-container">
-              <label for="veteran">Veteran</label>
-              <input type="radio" id="veteran" name="gameMode" value="v" checked />
-            </div>
-          </div>
-        </div>
-      </fieldset>
-      <a id="start-game-button" href="/play">Start Game</a>
-      <h3 style="margin-bottom: 0.25rem">How to play</h3>
-      <section id="rules-container" aria-label="How to play the game">
-        <div id="rules-wrapper">
-          <div id="rules-r">
-            <h3>Rookie Difficulty</h3>
-            <ul>
-              <li>Click 1 of the 4 options for the bike part you see</li>
-              <li>No time limit for the game</li>
-              <li>After the game, you'll get your results</li>
-              <li>There is no scoreboard for Rookie difficulty</li>
-            </ul>
-          </div>
-          <div id="rules-v">
-            <h3>Veteran Difficulty</h3>
-            <ul>
-              <li>
-                How to win
-                <ul>
-                  <li>Name every part correctly</li>
-                </ul>
-              </li>
-              <li>
-                How to lose
-                <ul>
-                  <li>Choose the wrong part name</li>
-                  <li>
-                    Take more than 20 seconds on any part
-                    <ul>
-                      <li>Time resets on every correct answer</li>
-                    </ul>
-                  </li>
-                </ul>
-              </li>
-            </ul>
-          </div>
+    <div id="game-container" inert>
+      <section aria-label="Images">
+        <img data-quiz-image="one" data-blur="true" alt="" width="800" height="600" />
+        <img data-quiz-image="two" data-blur="true" alt="" width="800" height="600" />
+      </section>
+      <section id="answers-section" aria-label="Answers" data-stage data-blur="true">
+        <div id="hint">What is this part called? Choose your answer below.</div>
+        <div id="answer-buttons">
+          <button data-quiz-button class="glow"></button>
+          <button data-quiz-button class="glow"></button>
+          <button data-quiz-button class="glow"></button>
+          <button data-quiz-button class="glow"></button>
         </div>
       </section>
-      <section aria-label="Current Game Stats" class="credit">
-        <div><span id="total-parts">{quiz.parts.length}</span> parts currently in game</div>
-        <div>Last part added on <span id="date-updated">{updated}</span></div>
-        <div>There have been <span id="total-games">…</span> games played in total.</div>
+      <section aria-label="Score" data-stage data-blur="true">
+        <div>
+          <div id="current-points">500</div>
+          <div class="points-label">Possible Points</div>
+        </div>
+        <div>
+          <div id="total-points">0</div>
+          <div class="points-label">Total Points</div>
+        </div>
       </section>
-    </section>
-    <section id="news" aria-labelledby="news-title">
-      <h3 id="news-title">Site News</h3>
-      <div id="article-container">
-        <article>
-          <h4 class="article-title">So many games!</h4>
-          <p class="publish-date">Published <time datetime="2025-02-23">February 23rd, 2025</time></p>
-          <address>Written by Lucas Mace</address>
-          <p>We're coming up on 1,000 games! I'll be adding new parts soon. Hopefully this week.</p>
+      <section aria-label="Game Progress" data-stage data-blur="true">
+        <div id="progress-text">0 out of 0</div>
+        <div id="fake-progress-bar-background">
+          <div id="fake-progress-bar"></div>
+        </div>
+        <progress id="progress-bar" value="0" max="1"></progress>
+      </section>
+    </div>
 
-          <p>
-            I spent some time this weekend updating the interface slightly for the “Game Over” screens. I hope it makes some of the information presented a
-            little more clear.
-          </p>
+    <p id="mode-line">
+      <span id="mode-line-text"></span>
+      <button id="mode-line-switch" type="button">Switch to Veteran to join the scoreboard</button>
+    </p>
 
-          <p>
-            I'll be starting work on how y'all can submit your own parts soon so if you think you have the part that will stump all of the masses, set them
-            aside for how to submit photos and answers.
-          </p>
-        </article>
-        <article>
-          <h4 class="article-title">More Parts Added</h4>
-          <p class="publish-date">Published <time datetime="2025-01-01">January 1st, 2025</time></p>
-          <address>Written by Lucas Mace</address>
-          <p>Happy new year y'all!</p>
-          <p>
-            Thank you to everyone who has played the game and reached out with feedback and kudos. It makes me so happy to see people playing it and having
-            fun.
-          </p>
-          <p>
-            Lots of impressive scores on the board. I added more parts so the highest score possible has now gone up. So if you'd like to get on the
-            scoreboard, it's easiest right after I add new parts.
-          </p>
-          <p>I have many more to add, but wanted to get these out to y'all. Stay tuned.</p>
-        </article>
-        <article>
-          <h4 class="article-title">New version launch</h4>
-          <p class="publish-date">Published <time datetime="2024-12-29">December 29th, 2024</time></p>
-          <address>Written by Lucas Mace</address>
-          <p>Howdy y'all!</p>
-          <p>
-            I am launching the new version with only 23 parts in the game. This is temporary and will be updated soon. I have plenty more parts than the 60 in
-            the original version.
-          </p>
-          <p>If you experience any strange behavior in the game, please email me at <a href="mailto:lucasmace4130@gmail.com">lucasmace4130@gmail.com</a>.</p>
-          <p>Have fun and good luck!</p>
-        </article>
-        <article>
-          <h4 class="article-title">Replatforming and Reprogramming</h4>
-          <p class="publish-date">Published <time datetime="2024-12-23">December 23rd, 2024</time></p>
-          <address>Written by Lucas Mace</address>
-          <p>Thanks for visiting!</p>
-          <p>
-            The hosting platform I am using is no longer providing database services for the previous game version. I am currently in the process of finding a
-            new platform to host the game.
-          </p>
-          <p>
-            I am also in the process of reprogramming the game from scratch so it is easier for me to update and add new parts. The new version will have a
-            "Rookie" mode that won't automatically end the game on a wrong answer, but also won't give you a score. Think of it as a training mode.
-          </p>
-          <p>
-            I could never have imagined the amazing response from the bicycle mechanic and nerd community that I have received with this game. Thank you all
-            so much for playing and sharing the game with your friends.
-          </p>
-          <p>
-            If you'd like any news about progress, please follow me at my
-            <a href="https://bsky.app/profile/macemke.bsky.social" target="_blank">BlueSky</a> profile or feel free to drop me a line at
-            <a href="mailto:lucasmace4130@gmail.com">lucasmace4130@gmail.com</a>.
-          </p>
-        </article>
-      </div>
-    </section>
+    <div id="game-over-container">
+      <section id="game-over-info">
+        <div id="game-over-info-wrapper" aria-live="polite">
+          <div id="rookie-score"></div>
+          <h2 id="game-over-title"></h2>
+          <div id="final-score"></div>
+          <div id="final-score-title">Total Points</div>
+          <div id="fun-score"></div>
+          <div id="correct"></div>
+          <div id="scoreboard-offset"></div>
+          <button id="play-again">Play Again?</button>
+          <div id="veteran-plug-text">Play in Veteran Mode to join the scoreboard</div>
+          <div id="difficulty-selection">
+            Select Difficulty Mode
+            <div id="play-mode-buttons">
+              <button data-game-mode="r">Rookie</button>
+              <button data-game-mode="v">Veteran</button>
+            </div>
+          </div>
+          <button id="share" hidden>Share Name That Part with friends</button>
+        </div>
+        <nav id="game-over-navigation"><a href="/scoreboard">Scoreboard</a><a href="/news">News</a><a href="/about">About</a></nav>
+      </section>
+      <section id="rookie-game-over">
+        <ol id="rookie-results"></ol>
+      </section>
+      <section id="scoreboard-container" aria-label="Scoreboard">
+        <div id="visual-table-headers" aria-hidden="true">
+          <div class="visual-th desktop-only">Rank</div>
+          <div class="visual-th mobile-only mobile-rank">#</div>
+          <div class="visual-th">Name</div>
+          <div class="visual-th">Final Score</div>
+          <div class="visual-th">Parts Named</div>
+          <div class="visual-th">Date</div>
+        </div>
+        <div id="table-scroll-wrapper">
+          <table id="scoreboard">
+            <caption class="sr-only">Scoreboard - Top {SCOREBOARD_SIZE}</caption>
+            <thead class="sr-only">
+              <tr>
+                <th scope="col">Rank</th>
+                <th scope="col">Name</th>
+                <th scope="col">Final Score</th>
+                <th scope="col">Parts Named</th>
+                <th scope="col">Date</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <dialog id="player-name">
+      <form id="player-form-container" method="dialog">
+        <div id="player-title">Enter your name for the scoreboard</div>
+        <label>
+          Name
+          <input id="player-name-text" name="name" type="text" autocomplete="nickname" maxlength="32" required />
+        </label>
+        <div id="player-name-buttons">
+          <button type="submit" value="submit">Submit</button>
+          <button type="button" id="cancel-player-name">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="switch-mode-dialog" aria-labelledby="switch-mode-title">
+      <form method="dialog">
+        <p id="switch-mode-title"></p>
+        <p>This game won't be saved.</p>
+        <div class="dialog-buttons">
+          <button value="confirm">Start new game</button>
+          <button value="cancel">Keep playing</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="how-to-play" aria-labelledby="how-to-play-title">
+      <h2 id="how-to-play-title">How to play</h2>
+      <p>Two photos of a bike part, four names. Pick the right one.</p>
+      <h3>Rookie</h3>
+      <ul>
+        <li>No time limit, and a wrong answer doesn't end the game</li>
+        <li>Play every part, then see which ones you got right</li>
+        <li>No scoreboard</li>
+      </ul>
+      <h3>Veteran</h3>
+      <ul>
+        <li>Each part starts at 500 points and drops every moment you wait</li>
+        <li>One wrong answer, or more than 20 seconds on a part, ends the game</li>
+        <li>Name every part to win; top scores join the scoreboard</li>
+      </ul>
+      <form method="dialog"><button>Got it</button></form>
+    </dialog>
   </main>
+
+  <div id="countdown-to-start">
+    <div id="countdown-container">
+      <div id="countdown-seconds" data-color="red">
+        <div class="spinner">
+          <svg viewBox="0 0 64 64" width="64" height="64" color="#fff" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g>
+              <defs>
+                <linearGradient id="sGD" gradientUnits="userSpaceOnUse" x1="55" y1="46" x2="2" y2="46">
+                  <stop offset="0.1" stop-color="currentColor" stop-opacity="0"></stop>
+                  <stop offset="1" stop-color="currentColor" stop-opacity="1"></stop>
+                </linearGradient>
+              </defs>
+              <g stroke-width="4" stroke-linecap="round" stroke="currentColor" fill="none">
+                <path stroke="url(#sGD)" d="M4,32 c0,15,12,28,28,28c8,0,16-4,21-9"></path>
+                <path d="M60,32 C60,16,47.464,4,32,4S4,16,4,32"></path>
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div id="start-error" role="alert">
+      <p id="start-error-message"></p>
+      <button id="start-retry">Try again</button>
+    </div>
+  </div>
+
+  <noscript>
+    <div id="no-script-alert-container">You will need to allow Javascript to play this game.</div>
+  </noscript>
 </Layout>
 
 <script>
-  import type { GameMode } from "../../shared/types.ts";
-
-  const difficulty = document.querySelector<HTMLFieldSetElement>("#difficulty")!;
-  const rulesContainer = document.querySelector<HTMLElement>("#rules-container")!;
-  const rulesWrapper = document.querySelector<HTMLElement>("#rules-wrapper")!;
-  const rookieRules = document.querySelector<HTMLElement>("#rules-r")!;
-  const veteranRules = document.querySelector<HTMLElement>("#rules-v")!;
-
-  function setMode(mode: GameMode) {
-    document.querySelector<HTMLInputElement>(`input[name="gameMode"][value="${mode}"]`)!.checked = true;
-    difficulty.dataset.gameMode = mode;
-    localStorage.setItem("gameMode", mode);
-
-    // Slide the rules panel and keep the hidden one out of the accessibility tree.
-    rulesWrapper.style.transform = mode === "v" ? `translateX(-${rulesContainer.clientWidth}px)` : "translateX(0)";
-    rookieRules.inert = mode === "v";
-    veteranRules.inert = mode === "r";
-  }
-
-  setMode(localStorage.getItem("gameMode") === "r" ? "r" : "v");
-  difficulty.addEventListener("change", (event) => setMode((event.target as HTMLInputElement).value as GameMode));
-
-  window.addEventListener("load", () => document.querySelector("#film-roll")!.classList.add("animate-film-roll"), { once: true });
-
-  fetch("/api/stats/total-games")
-    .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
-    .then(({ total }: { total: number }) => {
-      document.querySelector("#total-games")!.textContent = total.toLocaleString();
-    })
-    .catch(() => {});
+  import "../scripts/play/game.ts";
 </script>

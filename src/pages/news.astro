@@ -1,0 +1,97 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { quiz } from "../lib/parts";
+import "../styles/news.css";
+
+const updated = new Date(quiz.version).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+---
+
+<Layout title="News" description="Site news and updates for Name That Part, the bike part naming game.">
+  <main>
+    <h1>Site News</h1>
+    <section aria-label="Game stats" class="credit" id="game-stats">
+      <div><span id="total-parts">{quiz.parts.length}</span> parts in the game</div>
+      <div>Last part added on <span id="date-updated">{updated}</span></div>
+      <div><span id="total-games">…</span> games played in total</div>
+      <a id="play-link" href="/">Play Name That Part</a>
+    </section>
+    <div id="article-container">
+        <article>
+          <h2 class="article-title">So many games!</h2>
+          <p class="publish-date">Published <time datetime="2025-02-23">February 23rd, 2025</time></p>
+          <address>Written by Lucas Mace</address>
+          <p>We're coming up on 1,000 games! I'll be adding new parts soon. Hopefully this week.</p>
+
+          <p>
+            I spent some time this weekend updating the interface slightly for the “Game Over” screens. I hope it makes some of the information presented a
+            little more clear.
+          </p>
+
+          <p>
+            I'll be starting work on how y'all can submit your own parts soon so if you think you have the part that will stump all of the masses, set them
+            aside for how to submit photos and answers.
+          </p>
+        </article>
+        <article>
+          <h2 class="article-title">More Parts Added</h2>
+          <p class="publish-date">Published <time datetime="2025-01-01">January 1st, 2025</time></p>
+          <address>Written by Lucas Mace</address>
+          <p>Happy new year y'all!</p>
+          <p>
+            Thank you to everyone who has played the game and reached out with feedback and kudos. It makes me so happy to see people playing it and having
+            fun.
+          </p>
+          <p>
+            Lots of impressive scores on the board. I added more parts so the highest score possible has now gone up. So if you'd like to get on the
+            scoreboard, it's easiest right after I add new parts.
+          </p>
+          <p>I have many more to add, but wanted to get these out to y'all. Stay tuned.</p>
+        </article>
+        <article>
+          <h2 class="article-title">New version launch</h2>
+          <p class="publish-date">Published <time datetime="2024-12-29">December 29th, 2024</time></p>
+          <address>Written by Lucas Mace</address>
+          <p>Howdy y'all!</p>
+          <p>
+            I am launching the new version with only 23 parts in the game. This is temporary and will be updated soon. I have plenty more parts than the 60 in
+            the original version.
+          </p>
+          <p>If you experience any strange behavior in the game, please email me at <a href="mailto:lucasmace4130@gmail.com">lucasmace4130@gmail.com</a>.</p>
+          <p>Have fun and good luck!</p>
+        </article>
+        <article>
+          <h2 class="article-title">Replatforming and Reprogramming</h2>
+          <p class="publish-date">Published <time datetime="2024-12-23">December 23rd, 2024</time></p>
+          <address>Written by Lucas Mace</address>
+          <p>Thanks for visiting!</p>
+          <p>
+            The hosting platform I am using is no longer providing database services for the previous game version. I am currently in the process of finding a
+            new platform to host the game.
+          </p>
+          <p>
+            I am also in the process of reprogramming the game from scratch so it is easier for me to update and add new parts. The new version will have a
+            "Rookie" mode that won't automatically end the game on a wrong answer, but also won't give you a score. Think of it as a training mode.
+          </p>
+          <p>
+            I could never have imagined the amazing response from the bicycle mechanic and nerd community that I have received with this game. Thank you all
+            so much for playing and sharing the game with your friends.
+          </p>
+          <p>
+            If you'd like any news about progress, please follow me at my
+            <a href="https://bsky.app/profile/macemke.bsky.social" target="_blank">BlueSky</a> profile or feel free to drop me a line at
+            <a href="mailto:lucasmace4130@gmail.com">lucasmace4130@gmail.com</a>.
+          </p>
+        </article>
+      </div>
+  </main>
+</Layout>
+
+<script>
+  import { getJSON } from "../scripts/api.ts";
+
+  getJSON<{ total: number }>("/api/stats/total-games")
+    .then(({ total }) => {
+      document.querySelector("#total-games")!.textContent = total.toLocaleString();
+    })
+    .catch(() => {});
+</script>
