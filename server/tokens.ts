@@ -24,6 +24,35 @@ function verify<T extends { typ: string }>(token: unknown, typ: T["typ"]): T | n
   }
 }
 
+/** For the /api/dev/token route: decodes any token and reports whether its signature and expiry check out. */
+export function inspectToken(token: string) {
+  const decoded = jwt.decode(token, { complete: true });
+  if (!decoded || typeof decoded.payload === "string") return { valid: false, error: "not a token" };
+
+  let error: string | null = null;
+  try {
+    jwt.verify(token, secret);
+  } catch (e) {
+    error = (e as Error).message; // e.g. "invalid signature", "jwt expired"
+  }
+
+  const claims = decoded.payload as jwt.JwtPayload & { t?: number };
+  const iso = (seconds?: number) => (seconds ? new Date(seconds * 1000).toISOString() : null);
+  return {
+    valid: error === null,
+    error,
+    header: decoded.header,
+    claims,
+    readable: {
+      issuedAt: iso(claims.iat),
+      expiresAt: iso(claims.exp),
+      expiresInSeconds: claims.exp ? Math.round(claims.exp - Date.now() / 1000) : null,
+      // Game tokens: when the server's clock started.
+      startedAt: typeof claims.t === "number" ? new Date(claims.t).toISOString() : null,
+    },
+  };
+}
+
 /** The longest possible veteran game is parts × 20 s; an hour covers it. */
 export const signGame = (claims: Omit<GameClaims, "typ">) => sign({ typ: "game", ...claims }, "1h");
 export const verifyGame = (token: unknown) => verify<GameClaims>(token, "game");

@@ -1,7 +1,9 @@
 import path from "node:path";
 import compression from "compression";
 import express, { type ErrorRequestHandler } from "express";
+import { checkSchema } from "./db.ts";
 import { admin } from "./routes/admin.ts";
+import { dev } from "./routes/dev.ts";
 import { game } from "./routes/game.ts";
 import { stats } from "./routes/stats.ts";
 
@@ -29,6 +31,7 @@ api.use(express.json({ limit: "32kb" }));
 api.use("/game", game);
 api.use("/stats", stats);
 api.use("/admin", admin);
+api.use("/dev", dev);
 api.use((_req, res) => res.status(404).json({ error: "not_found" }));
 app.use("/api", api);
 
@@ -60,4 +63,7 @@ const onError: ErrorRequestHandler = (error, _req, res, _next) => {
 app.use(onError);
 
 const port = Number(process.env.PORT ?? 3002);
-app.listen(port, () => console.log(`\n ❤️  Server listening on port: ${port} ❤️ \n`));
+app.listen(port, () => {
+  console.log(`\n ❤️  Server listening on port: ${port} ❤️ \n`);
+  void checkSchema();
+});
