@@ -67,8 +67,6 @@ const shareButton = $<HTMLButtonElement>("#share");
 const modeSwitchInputs = [...document.querySelectorAll<HTMLInputElement>('input[name="mode-switch"]')];
 const modeLineText = $("#mode-line-text");
 const modeLineSwitch = $<HTMLButtonElement>("#mode-line-switch");
-const switchDialog = $<HTMLDialogElement>("#switch-mode-dialog");
-const switchDialogTitle = $("#switch-mode-title");
 const howToPlayDialog = $<HTMLDialogElement>("#how-to-play");
 
 const nameDialog = $<HTMLDialogElement>("#player-name");
@@ -597,27 +595,11 @@ function switchMode(next: GameMode) {
   void newGame();
 }
 
-/** Switches right away, or asks first if a game is in progress (at least one answer, not over). */
-function requestMode(next: GameMode) {
-  if (next === mode && body.dataset.gameOver !== "true") return syncModeSwitch();
-  const inProgress = log.length > 0 && body.dataset.gameOver !== "true";
-  if (!inProgress) return switchMode(next);
-
-  switchDialogTitle.textContent = `Start a new ${next === "v" ? "Veteran" : "Rookie"} game?`;
-  switchDialog.returnValue = "";
-  switchDialog.dataset.next = next;
-  switchDialog.showModal();
-}
-
-switchDialog.addEventListener("close", () => {
-  if (switchDialog.returnValue === "confirm") switchMode(switchDialog.dataset.next === "v" ? "v" : "r");
-  else syncModeSwitch(); // put the header switch back
-});
-
+// Changing modes mid-game drops the current game and starts a new one right away.
 for (const input of modeSwitchInputs) {
-  input.addEventListener("change", () => requestMode(input.value === "v" ? "v" : "r"));
+  input.addEventListener("change", () => switchMode(input.value === "v" ? "v" : "r"));
 }
-modeLineSwitch.addEventListener("click", () => requestMode("v"));
+modeLineSwitch.addEventListener("click", () => switchMode("v"));
 
 for (const button of modeButtons) {
   button.addEventListener("click", () => switchMode(button.dataset.gameMode === "r" ? "r" : "v"));
@@ -676,7 +658,6 @@ function resetScreen() {
   syncModeSwitch();
   modeLineText.textContent = mode === "v" ? "Veteran mode · 20 seconds per part · one wrong answer ends the game" : "Rookie mode · no timer";
   modeLineSwitch.hidden = mode === "v";
-  if (switchDialog.open) switchDialog.close();
 
   gameContainer.inert = true;
   for (const section of stageSections) section.dataset.blur = "true";

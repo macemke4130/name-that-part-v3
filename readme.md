@@ -29,7 +29,7 @@ The browser's own total is only ever a preview; the scoreboard shows the server'
 
 ### Modes
 
-The game starts as soon as the home page loads. First-time visitors play Rookie (no timer, no scoreboard). The mode switch in the header changes modes; mid-game it asks first, since a mode is signed into the game token and can't change during a game. A returning Veteran player goes straight into the countdown. `/play` redirects to `/`, and site news lives at `/news`.
+The game starts as soon as the home page loads. First-time visitors play Rookie (no timer, no scoreboard). The mode switch in the header starts a new game in the other mode right away, even mid-game (a mode is signed into the game token, so it can't change during a game). A returning Veteran player goes straight into the countdown. `/play` redirects to `/`, and site news lives at `/news`.
 
 ## Development
 
