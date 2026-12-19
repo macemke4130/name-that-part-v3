@@ -98,18 +98,6 @@ section[aria-label="Images"] [data-blur="false"] {
   }
 }
 
-[data-boom="true"] {
-  background-color: rgb(181, 0, 0);
-}
-
-[data-boom="true"]:nth-child(odd) {
-  transform: rotate(25deg) translate(10%, 50%);
-}
-
-[data-boom="true"]:nth-child(even) {
-  transform: rotate(-25deg) translate(-20%, -70%);
-}
-
 body[data-game-over="true"] #game-container {
   display: none;
 }
@@ -775,11 +763,6 @@ body[data-game-mode="v"] #veteran-plug-text {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-boom="true"]:nth-child(odd),
-  [data-boom="true"]:nth-child(even) {
-    transform: none;
-  }
-
   .glow::after,
   #current-points.flare,
   .spinner {
@@ -1057,6 +1040,104 @@ body[data-game-mode="v"][data-game-over="false"] {
 
 @media (prefers-reduced-motion: reduce) {
   [data-quiz-button][data-result] {
+    animation: none;
+  }
+}
+
+/* ---- Veteran: "Game over" banner over the photos ---- */
+
+#game-stage {
+  position: relative;
+}
+
+/* Covers the photos. --photos-height is measured in game.ts. */
+#game-over-banner {
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: var(--photos-height, 37.5vw);
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.25rem;
+  background: rgb(0 0 0 / 65%);
+  color: #fff;
+  text-align: center;
+  animation: game-over-in 300ms ease-out;
+}
+
+#game-over-banner[hidden],
+body[data-game-over="true"] #game-over-banner {
+  display: none;
+}
+
+#game-over-banner-play {
+  margin: 0.75rem 0 0;
+  font-size: clamp(1rem, 3vw, 1.5rem);
+  cursor: pointer;
+}
+
+#game-over-banner-play[hidden],
+#game-over-banner[data-waiting] #game-over-banner-bar,
+#game-over-banner[data-waiting] #game-over-banner-next {
+  display: none;
+}
+
+#game-over-banner strong {
+  font-size: clamp(2rem, 8vw, 4.5rem);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+#game-over-banner span {
+  font-size: clamp(1rem, 3vw, 1.5rem);
+}
+
+#game-over-banner-bar {
+  inline-size: min(20rem, 60vw);
+  block-size: 0.5rem;
+  margin-block-start: 1rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 25%);
+  overflow: hidden;
+}
+
+#game-over-banner-bar div {
+  block-size: 100%;
+  background: #fff;
+  transform-origin: left;
+  animation: game-over-bar var(--end-ms, 5000ms) linear forwards;
+}
+
+#game-over-banner #game-over-banner-next {
+  font-size: clamp(0.8rem, 2vw, 1rem);
+  opacity: 0.85;
+}
+
+@keyframes game-over-bar {
+  from {
+    scale: 0 1;
+  }
+
+  to {
+    scale: 1 1;
+  }
+}
+
+@keyframes game-over-in {
+  from {
+    opacity: 0;
+    scale: 1.08;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #game-over-banner {
     animation: none;
   }
 }

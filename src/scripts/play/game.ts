@@ -41,6 +41,25 @@ const feedbackEl = $("#answer-feedback");
 // Wrong stays longer so there's time to read the correct answer.
 const ROOKIE_RIGHT_MS = 600;
 const ROOKIE_WRONG_MS = 1400;
+// Veteran loss: how long the "Game over" banner (and its progress bar) shows
+// before a new Veteran game starts.
+const VETERAN_END_MS = 5000;
+const endBanner = $("#game-over-banner");
+const endBannerReason = $("#game-over-banner-reason");
+const endBannerNext = $("#game-over-banner-next");
+const endBannerPlay = $<HTMLButtonElement>("#game-over-banner-play");
+// Veteran games lost to the timer in a row. At 2 the player has probably
+// walked away, so the next game waits for a "Play again" press instead of
+// starting on its own (no endless loop in an abandoned tab).
+let timeoutsInARow = 0;
+
+// The banner sits outside #game-container, so it gets the photos' height from here.
+const imagesSection = $('section[aria-label="Images"]');
+new ResizeObserver(([entry]) => {
+  $("#game-stage").style.setProperty("--photos-height", `${entry.borderBoxSize[0].blockSize}px`);
+}).observe(imagesSection);
+// If the save hasn't come back when the bar fills, wait at most this much longer.
+const FINISH_WAIT_MS = 3000;
 const hintText = hintEl.textContent ?? "";
 const pointsEl = $("#current-points");
 const totalEl = $("#total-points");
@@ -393,6 +412,7 @@ async function gameOver(endType: EndType) {
   gameContainer.inert = true;
   const thisGame = gameNumber;
   gamesFinished++;
+  timeoutsInARow = endType === "timer" ? timeoutsInARow + 1 : 0;
 
   const finish: FinishRequest = {
     token,
@@ -409,11 +429,45 @@ async function gameOver(endType: EndType) {
     replay,
   };
 
-  // The request and the animation run at the same time.
   const finishing = postJSON<FinishResponse>("/api/game/finish", finish, { keepalive: true });
   finishing.catch(() => {});
-  if (endType !== "win") await explode();
-  if (thisGame !== gameNumber) return;
+
+  // Veteran loss: when the banner's bar fills, a score that made the
+  // scoreboard goes to the results screen (to enter a name); anything else
+  // starts a new Veteran game.
+  if (endType !== "win") {
+    const result = finishing.then(
+      (response) => {
+        if (response.qualifies && response.nameToken && thisGame === gameNumber) {
+          endBannerNext.textContent = "You made the scoreboard!";
+        }
+        return response;
+      },
+      () => null,
+    );
+    await showVeteranEnd(endType);
+    if (thisGame !== gameNumber) return; // the player switched modes meanwhile
+
+    const saved = await Promise.race([result, new Promise<null>((resolve) => setTimeout(resolve, FINISH_WAIT_MS, null))]);
+    if (thisGame !== gameNumber) return;
+
+    if (saved?.qualifies && saved.nameToken) {
+      showGameOverScreen(endType);
+      showResults(saved);
+      return;
+    }
+    if (timeoutsInARow >= 2) {
+      // Probably walked away: wait for them instead of starting another game.
+      endBanner.dataset.waiting = "";
+      endBannerPlay.hidden = false;
+      endBannerPlay.focus();
+      feedbackEl.textContent = "Press Play again when you're ready.";
+      return;
+    }
+    replay = true;
+    void newGame();
+    return;
+  }
 
   showGameOverScreen(endType);
 
@@ -425,20 +479,24 @@ async function gameOver(endType: EndType) {
   }
 }
 
-function explode(): Promise<void> {
-  return new Promise((resolve) => {
-    const last = buttons[buttons.length - 1];
-    const done = () => {
-      last.removeEventListener("transitionend", onEnd);
-      resolve();
-    };
-    const onEnd = (event: TransitionEvent) => {
-      if (event.propertyName === "transform") done();
-    };
-    last.addEventListener("transitionend", onEnd);
-    setTimeout(done, 800); // reduced motion has no transition to wait for
-    for (const button of buttons) button.dataset.boom = "true";
-  });
+/**
+ * Veteran loss: marks the wrong pick (if any) and shows the "Game over" banner
+ * over the photos, with a bar that fills over VETERAN_END_MS. Veteran never
+ * reveals the correct answer.
+ */
+function showVeteranEnd(endType: EndType): Promise<void> {
+  const choice = log[log.length - 1]?.choice;
+  const picked = buttons.find((b) => choice && b.textContent === choice);
+  if (picked) picked.dataset.result = "wrong";
+
+  const reason = endType === "timer" ? "Time's up" : "Wrong answer";
+  endBannerReason.textContent = reason;
+  endBannerNext.textContent = "Next game starting…";
+  endBanner.style.setProperty("--end-ms", `${VETERAN_END_MS}ms`);
+  endBanner.hidden = false; // showing it restarts the bar's animation
+  feedbackEl.textContent = `${reason}. Game over. Next game starting.`;
+
+  return new Promise((resolve) => setTimeout(resolve, VETERAN_END_MS));
 }
 
 function showGameOverScreen(endType: EndType) {
@@ -583,13 +641,18 @@ $("#cancel-player-name").addEventListener("click", () => nameDialog.close());
 
 // ---- Play again, switching modes, sharing ------------------------------------
 
-$("#play-again").addEventListener("click", () => {
+// Results screen and the banner's button (after 2 timeouts in a row).
+function playAgain() {
+  timeoutsInARow = 0; // someone is here
   replay = true;
   void newGame();
-});
+}
+$("#play-again").addEventListener("click", playAgain);
+endBannerPlay.addEventListener("click", playAgain);
 
 /** Starts a new game in `next` mode. A mode can't change mid-game: it's signed into the game token at the start. */
 function switchMode(next: GameMode) {
+  timeoutsInARow = 0; // someone is here
   mode = next;
   replay = gamesFinished > 0;
   void newGame();
@@ -667,9 +730,11 @@ function resetScreen() {
     button.textContent = "";
     button.classList.add("glow");
     button.classList.remove("reward");
-    delete button.dataset.boom;
   }
   clearFeedback();
+  endBanner.hidden = true;
+  delete endBanner.dataset.waiting;
+  endBannerPlay.hidden = true;
 
   pointsEl.textContent = String(START_POINTS);
   pointsEl.classList.remove("flare");

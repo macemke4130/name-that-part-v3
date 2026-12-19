@@ -47,6 +47,15 @@ const easyImages = partsData.parts.filter((part) => EASY_PART_IDS.includes(part.
   <script is:inline id="parts-data" type="application/json" set:html={jsonForScript(partsData)} />
 
   <main>
+    <div id="game-stage">
+    <!-- Outside #game-container (inert after a loss) so its button can be clicked; sized to cover the photos. -->
+    <div id="game-over-banner" hidden>
+      <strong>Game over</strong>
+      <span id="game-over-banner-reason"></span>
+      <div id="game-over-banner-bar" aria-hidden="true"><div></div></div>
+      <span id="game-over-banner-next">Next game starting…</span>
+      <button id="game-over-banner-play" type="button" hidden>Play again</button>
+    </div>
     <div id="game-container" inert>
       <section aria-label="Images">
         <img data-quiz-image="one" data-blur="true" alt="" width="800" height="600" />
@@ -79,6 +88,7 @@ const easyImages = partsData.parts.filter((part) => EASY_PART_IDS.includes(part.
         </div>
         <progress id="progress-bar" value="0" max="1"></progress>
       </section>
+    </div>
     </div>
 
     <p id="mode-line">
