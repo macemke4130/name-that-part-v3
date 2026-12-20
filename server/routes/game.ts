@@ -6,8 +6,9 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import type { ResultSetHeader } from "mysql2";
-import { COUNTDOWN_MS, cleanName } from "../../shared/rules.ts";
-import type { FinishResponse, NameResponse, StartResponse } from "../../shared/types.ts";
+import { COUNTDOWN_MS, cleanName, isPlayerId } from "../../shared/rules.ts";
+import type { FinishResponse, NameResponse, StartReason, StartResponse } from "../../shared/types.ts";
+import { record } from "../analytics.ts";
 import { isDuplicateKey, pool, transaction } from "../db.ts";
 import { describeDevice } from "../device.ts";
 import { QUIZ_VERSION, partsById } from "../quiz.ts";
@@ -18,11 +19,11 @@ import { signGame, signName, verifyGame, verifyName } from "../tokens.ts";
 
 export const game = Router();
 
-const UUID_PATTERN = /^[0-9a-f]{8}$/;
+const START_REASONS: ReadonlySet<StartReason> = new Set(["page_load", "play_again", "mode_switch", "auto_restart", "retry"]);
 const END_TYPE_COLUMN = { win: "w", selection: "s", timer: "t" } as const;
 
 game.post("/start", rateLimit({ limit: 30, windowMs: 60_000 }), (req, res) => {
-  const { mode, quiz, countdown } = req.body ?? {};
+  const { mode, quiz, countdown, uuid, start } = req.body ?? {};
   if (mode !== "r" && mode !== "v") return res.status(400).json({ error: "bad_mode" });
   // The page was built before the current parts were deployed: the browser reloads.
   if (quiz !== QUIZ_VERSION) return res.status(409).json({ error: "stale_quiz" });
@@ -30,10 +31,18 @@ game.post("/start", rateLimit({ limit: 30, windowMs: 60_000 }), (req, res) => {
   // Veteran games have a 3, 2, 1 countdown, except one started from the
   // "Game over" bar (countdown: false), where the bar was the countdown.
   const countdownMs = mode === "v" && countdown !== false ? COUNTDOWN_MS : 0;
+  const gid = randomUUID();
   const body: StartResponse = {
-    token: signGame({ v: 1, gid: randomUUID(), mode, quiz, t: Date.now(), cd: countdownMs }),
+    token: signGame({ v: 1, gid, mode, quiz, t: Date.now(), cd: countdownMs }),
     countdownMs,
   };
+  record(req, {
+    type: "game_start",
+    uuid: isPlayerId(uuid) ? uuid : null,
+    gameId: gid,
+    mode,
+    data: { start: START_REASONS.has(start) ? start : null },
+  });
   res.set("Cache-Control", "no-store").json(body);
 });
 
@@ -44,7 +53,7 @@ game.post("/finish", async (req, res) => {
   const claims = verifyGame(body.token);
   if (!claims) return res.status(401).json({ error: "bad_token" });
   if (claims.quiz !== QUIZ_VERSION) return res.status(409).json({ error: "stale_quiz" });
-  if (typeof body.uuid !== "string" || !UUID_PATTERN.test(body.uuid)) return res.status(400).json({ error: "bad_uuid" });
+  if (!isPlayerId(body.uuid)) return res.status(400).json({ error: "bad_uuid" });
 
   const result = scoreGame(claims, body.answers, body.endType, partsById, now);
   if (!result.ok) {
@@ -59,16 +68,16 @@ game.post("/finish", async (req, res) => {
   try {
     statId = await transaction(async (tx) => {
       await tx.execute(
+        // Replays are counted by game_start analytics events now, not play_again_count.
         `INSERT INTO users (uuid, games_played) VALUES (?, 1)
-         ON DUPLICATE KEY UPDATE games_played = games_played + 1,
-                                 play_again_count = play_again_count + ?`,
-        [body.uuid, body.replay === true ? 1 : 0],
+         ON DUPLICATE KEY UPDATE games_played = games_played + 1`,
+        [body.uuid],
       );
       const [insert] = await tx.execute<ResultSetHeader>(
         `INSERT INTO stats (game_id, uuid, game_mode, final_score, correct_answers, total_parts,
                             game_end_type, losing_part, answers, game_duration_in_seconds,
-                            game_duration_ms, ip, connection, device_info)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                            game_duration_ms)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           claims.gid,
           body.uuid,
@@ -81,9 +90,6 @@ game.post("/finish", async (req, res) => {
           JSON.stringify(result.log),
           Math.round(result.durationMs / 1000),
           result.durationMs,
-          req.ip ?? null,
-          connection,
-          describeDevice(body.device),
         ],
       );
       return insert.insertId;
@@ -92,6 +98,17 @@ game.post("/finish", async (req, res) => {
     if (isDuplicateKey(error)) return res.status(409).json({ error: "already_submitted" });
     throw error;
   }
+
+  // IP, device and connection live with the game_finish event, not in stats.
+  record(req, {
+    type: "game_finish",
+    uuid: body.uuid,
+    gameId: claims.gid,
+    mode: claims.mode,
+    device: describeDevice(body.device),
+    connection,
+    data: { end: END_TYPE_COLUMN[result.endType], score: result.score },
+  });
 
   const veteran = claims.mode === "v";
   if (veteran && result.score > 0) invalidateScoreboard();

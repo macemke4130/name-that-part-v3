@@ -64,5 +64,8 @@ const ogImageUrl = new URL(ogImage.src, Astro.site);
     }
     <slot />
     {import.meta.env.DEV && <DevMemory />}
+    <script>
+      import "../scripts/page-view.ts";
+    </script>
   </body>
 </html>

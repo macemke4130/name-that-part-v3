@@ -7,6 +7,7 @@
 
 import { COUNTDOWN_STEP_MS, EASY_PART_IDS, MS_PER_POINT, START_POINTS, TURN_MS, cleanName, pointsFor, shuffle } from "../../../shared/rules.ts";
 import type {
+  AnalyticsRequest,
   AnswerLogEntry,
   ClientImage,
   ClientPart,
@@ -16,10 +17,12 @@ import type {
   GameMode,
   NameResponse,
   PartsData,
+  StartReason,
   StartRequest,
   StartResponse,
 } from "../../../shared/types.ts";
 import { ApiError, postJSON } from "../api.ts";
+import { connectionType, deviceInfo, hasPlayed, markPlayed, visitorId } from "../visitor.ts";
 import { renderScoreboard } from "../scoreboard-table.ts";
 
 // ---- Elements ----------------------------------------------------------------
@@ -108,8 +111,6 @@ let current = 0;
 let total = 0;
 let log: AnswerLogEntry[] = [];
 let token = "";
-let replay = false;
-let gamesFinished = 0;
 let nameToken: string | null = null;
 let statId = 0;
 
@@ -126,7 +127,7 @@ let gameNumber = 0;
 
 function orderParts(): ClientPart[] {
   const shuffled = shuffle(data.parts);
-  if (localStorage.getItem("uuid")) return shuffled;
+  if (hasPlayed()) return shuffled;
 
   // First-time players see a few easy parts first.
   const easy = new Set(EASY_PART_IDS);
@@ -151,7 +152,7 @@ function prepareGame(): PreparedGame {
   return { parts: list, preloaded: images };
 }
 
-async function newGame(prepared?: PreparedGame) {
+async function newGame(start: StartReason, prepared?: PreparedGame) {
   const thisGame = ++gameNumber;
   resetScreen();
   localStorage.setItem("gameMode", mode);
@@ -180,19 +181,19 @@ async function newGame(prepared?: PreparedGame) {
   if (thisGame !== gameNumber) return;
 
   // Step 3: the server's clock starts when this request arrives.
-  let start: StartResponse;
+  let started: StartResponse;
   try {
-    const request: StartRequest = { mode, quiz: data.quiz, countdown: !prepared };
-    start = await postJSON<StartResponse>("/api/game/start", request);
+    const request: StartRequest = { mode, quiz: data.quiz, uuid: visitorId(), start, countdown: !prepared };
+    started = await postJSON<StartResponse>("/api/game/start", request);
   } catch (error) {
     // The page was built before the current parts were deployed.
     if (error instanceof ApiError && error.code === "stale_quiz") return location.reload();
     return showStartError("The game couldn't be started. Check your connection.");
   }
   if (thisGame !== gameNumber) return;
-  token = start.token;
+  token = started.token;
 
-  if (start.countdownMs > 0) runCountdown(start.countdownMs, thisGame);
+  if (started.countdownMs > 0) runCountdown(started.countdownMs, thisGame);
   else {
     overlay.hidden = true;
     void showPart(0, thisGame);
@@ -207,7 +208,7 @@ function showStartError(message: string) {
 
 $("#start-retry").addEventListener("click", () => {
   delete overlay.dataset.error;
-  void newGame();
+  void newGame("retry");
 });
 
 // ---- Step 2: preloading images -----------------------------------------------
@@ -435,22 +436,16 @@ async function gameOver(endType: EndType) {
   cancelAnimationFrame(rafId);
   gameContainer.inert = true;
   const thisGame = gameNumber;
-  gamesFinished++;
+  markPlayed();
   timeoutsInARow = endType === "timer" ? timeoutsInARow + 1 : 0;
 
   const finish: FinishRequest = {
     token,
     endType,
     answers: log,
-    uuid: getOrCreateUUID(),
-    connection: (navigator as Navigator & { connection?: { effectiveType?: string } }).connection?.effectiveType ?? null,
-    device: {
-      lang: navigator.language,
-      mobile: "ontouchstart" in window,
-      screenSize: `${window.innerWidth} x ${window.innerHeight}`,
-      userAgent: navigator.userAgent,
-    },
-    replay,
+    uuid: visitorId(),
+    connection: connectionType(),
+    device: deviceInfo(),
   };
 
   const finishing = postJSON<FinishResponse>("/api/game/finish", finish, { keepalive: true });
@@ -490,10 +485,11 @@ async function gameOver(endType: EndType) {
       endBannerPlay.hidden = false;
       endBannerPlay.focus();
       feedbackEl.textContent = "Press Play again when you're ready.";
+      const event: AnalyticsRequest = { type: "double_timeout", uuid: visitorId() };
+      postJSON("/api/analytics", event, { keepalive: true }).catch(() => {});
       return;
     }
-    replay = true;
-    void newGame(next ?? undefined);
+    void newGame("auto_restart", next ?? undefined);
     return;
   }
 
@@ -672,8 +668,7 @@ $("#cancel-player-name").addEventListener("click", () => nameDialog.close());
 // Results screen and the banner's button (after 2 timeouts in a row).
 function playAgain() {
   timeoutsInARow = 0; // someone is here
-  replay = true;
-  void newGame();
+  void newGame("play_again");
 }
 $("#play-again").addEventListener("click", playAgain);
 endBannerPlay.addEventListener("click", playAgain);
@@ -682,8 +677,7 @@ endBannerPlay.addEventListener("click", playAgain);
 function switchMode(next: GameMode) {
   timeoutsInARow = 0; // someone is here
   mode = next;
-  replay = gamesFinished > 0;
-  void newGame();
+  void newGame("mode_switch");
 }
 
 // Changing modes mid-game drops the current game and starts a new one right away.
@@ -715,28 +709,6 @@ if ("share" in navigator) {
 }
 
 // ---- Helpers -----------------------------------------------------------------
-
-function getOrCreateUUID(): string {
-  let uuid = localStorage.getItem("uuid");
-  if (!uuid) {
-    // 8 hex characters, matching v2's existing ids.
-    uuid = import.meta.env.DEV ? randomHexDev(8) : crypto.randomUUID().slice(0, 8);
-    localStorage.setItem("uuid", uuid);
-  }
-  return uuid;
-}
-
-/**
- * Dev only. crypto.randomUUID() exists only on secure pages (HTTPS or
- * localhost), so it's missing when a phone opens the dev server by LAN IP
- * (http://192.168.x.x). crypto.getRandomValues() works on any page.
- */
-function randomHexDev(length: number): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(Math.ceil(length / 2)));
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0"))
-    .join("")
-    .slice(0, length);
-}
 
 /** Puts the page back to its starting state, for the first game and every replay. */
 function resetScreen() {
@@ -779,4 +751,4 @@ function resetScreen() {
   window.scrollTo(0, 0);
 }
 
-void newGame();
+void newGame("page_load");

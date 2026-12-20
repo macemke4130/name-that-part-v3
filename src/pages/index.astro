@@ -14,7 +14,8 @@ const easyImages = partsData.parts.filter((part) => EASY_PART_IDS.includes(part.
 
 <Layout>
   <script slot="head" is:inline define:vars={{ easyImages }}>
-    if (!localStorage.getItem("uuid")) {
+    // Same check as hasPlayed() in src/scripts/visitor.ts.
+    if (!(localStorage.getItem("played") === "1" || localStorage.getItem("uuid")?.length === 8)) {
       for (const href of easyImages) {
         const link = document.createElement("link");
         link.rel = "preload";

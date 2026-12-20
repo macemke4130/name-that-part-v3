@@ -1,132 +1,135 @@
 ---
+import { getImage } from "astro:assets";
 import Layout from "../../layouts/Layout.astro";
+import { jsonForScript, partImage, quiz } from "../../lib/parts";
 import "../../styles/admin.css";
+
+// Build time: each part's name (its correct answer) and a small thumbnail, for the answer speed reports.
+const partInfo = Object.fromEntries(
+  await Promise.all(
+    quiz.parts.map(async (part) => {
+      const thumb = await getImage({ src: partImage(part.images[0]), width: 160, format: "avif" });
+      return [part.id, { name: part.answers[0], thumb: thumb.src }] as const;
+    }),
+  ),
+);
 ---
 
 <Layout title="Dashboard" noindex>
-  <main>
-    <section aria-labelledby="dashboard-title">
-      <h3 id="dashboard-title">Dashboard</h3>
-      <div id="users-table-container">
-        <h4>Users</h4>
-        <table id="users-table"><thead></thead><tbody></tbody></table>
+  <main id="dashboard">
+    <div id="dashboard-header">
+      <h1>Dashboard</h1>
+      <button id="logout" type="button">Log out</button>
+    </div>
+
+    <div id="tabs" role="tablist" aria-label="Reports">
+      <button role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
+      <button role="tab" id="tab-speed-r" aria-controls="panel-speed-r" aria-selected="false" tabindex="-1">Answer speed: Rookie</button>
+      <button role="tab" id="tab-speed-v" aria-controls="panel-speed-v" aria-selected="false" tabindex="-1">Answer speed: Veteran</button>
+      <button role="tab" id="tab-games" aria-controls="panel-games" aria-selected="false" tabindex="-1">Games</button>
+      <button role="tab" id="tab-players" aria-controls="panel-players" aria-selected="false" tabindex="-1">Players</button>
+    </div>
+
+    <form id="range" class="filters" aria-label="Date range">
+      <label>From <input type="date" name="from" required /></label>
+      <label>To <input type="date" name="to" required /></label>
+      <label data-overview-only>
+        Group by
+        <select name="group">
+          <option value="day">Day</option>
+          <option value="week">Week</option>
+          <option value="month">Month</option>
+        </select>
+      </label>
+      <div class="presets" role="group" aria-label="Quick ranges">
+        <button type="button" data-days="7">7 days</button>
+        <button type="button" data-days="30">30 days</button>
+        <button type="button" data-days="90">90 days</button>
+        <button type="button" data-days="365">1 year</button>
       </div>
-      <div id="games-table-container">
-        <h4>Games</h4>
-        <table id="games-table"><thead></thead><tbody></tbody></table>
+      <span class="range-note">Central time · weeks start Monday</span>
+    </form>
+
+    <section role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
+      <h2 class="sr-only">Overview</h2>
+      <div id="now-tiles" class="tile-groups"></div>
+      <h3>Selected range</h3>
+      <div id="range-tiles" class="tiles"></div>
+      <div class="chart-card">
+        <h3>Visitors and page views</h3>
+        <div id="chart-traffic"></div>
+      </div>
+      <div class="chart-card">
+        <h3>Games started</h3>
+        <div id="chart-games"></div>
+      </div>
+      <details>
+        <summary>Show the numbers as a table</summary>
+        <div class="table-scroll"><table id="series-table"></table></div>
+      </details>
+      <div class="side-by-side">
+        <div><h3>How games started</h3><table id="reasons-table"></table></div>
+        <div><h3>Top pages</h3><table id="pages-table"></table></div>
+        <div><h3>Top referrers</h3><table id="referrers-table"></table></div>
       </div>
     </section>
+
+    <section role="tabpanel" id="panel-speed-r" aria-labelledby="tab-speed-r" hidden>
+      <h2 class="sr-only">Answer speed: Rookie</h2>
+      <p class="note" data-speed-note></p>
+      <div class="table-scroll"><table class="speed-table sortable"></table></div>
+    </section>
+
+    <section role="tabpanel" id="panel-speed-v" aria-labelledby="tab-speed-v" hidden>
+      <h2 class="sr-only">Answer speed: Veteran</h2>
+      <p class="note" data-speed-note></p>
+      <div class="table-scroll"><table class="speed-table sortable"></table></div>
+    </section>
+
+    <section role="tabpanel" id="panel-games" aria-labelledby="tab-games" hidden>
+      <h2 class="sr-only">Games</h2>
+      <form id="game-filters" class="filters" aria-label="Game filters">
+        <label>
+          Mode
+          <select name="mode">
+            <option value="">All</option>
+            <option value="r">Rookie</option>
+            <option value="v">Veteran</option>
+          </select>
+        </label>
+        <label>
+          Ended by
+          <select name="end">
+            <option value="">All</option>
+            <option value="w">Win</option>
+            <option value="s">Wrong answer</option>
+            <option value="t">Timeout</option>
+          </select>
+        </label>
+        <label>Player <input name="uuid" placeholder="Player ID" size="14" autocomplete="off" /></label>
+        <label><input type="checkbox" name="useRange" /> Only the date range above</label>
+        <label><input type="checkbox" name="showIps" /> Show IPs</label>
+        <button type="button" id="games-csv">Download CSV</button>
+      </form>
+      <div class="table-scroll"><table id="games-table"></table></div>
+      <nav class="pager" aria-label="Games pages" data-pager="games"></nav>
+    </section>
+
+    <section role="tabpanel" id="panel-players" aria-labelledby="tab-players" hidden>
+      <h2 class="sr-only">Players</h2>
+      <form id="player-search" class="filters" role="search">
+        <label>Search <input type="search" name="q" placeholder="Player ID or name" autocomplete="off" /></label>
+        <button type="submit">Search</button>
+      </form>
+      <p class="note">Players who have finished at least one game.</p>
+      <div class="table-scroll"><table id="players-table"></table></div>
+      <nav class="pager" aria-label="Players pages" data-pager="players"></nav>
+    </section>
   </main>
+
+  <script type="application/json" id="part-info" set:html={jsonForScript(partInfo)} />
 </Layout>
 
 <script>
-  import { ApiError, getJSON } from "../../scripts/api.ts";
-
-  type Row = Record<string, unknown>;
-  /** Column heading → [CSS class, value]. A string array renders as separate lines. */
-  type Cell = [string, string | string[]];
-
-  const centralTime = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Chicago",
-    dateStyle: "short",
-    timeStyle: "medium",
-  });
-  const when = (value: unknown) => (value ? centralTime.format(new Date(String(value))).split(", ") : []);
-  const text = (value: unknown) => (value === null || value === undefined ? "" : String(value));
-
-  const deviceLabels: Record<string, string> = {
-    lang: "Language",
-    mobile: "Mobile?",
-    screenSize: "Screen Size",
-    browserName: "Browser",
-    browserVersion: "Browser Version",
-    device: "Device",
-    engine: "Engine",
-    os: "OS",
-  };
-
-  function deviceLines(raw: unknown): string[] {
-    if (!raw) return [];
-    try {
-      const device = typeof raw === "string" ? JSON.parse(raw) : raw;
-      return Object.entries(device as Row).map(([key, value]) => `${deviceLabels[key] ?? key}: ${text(value)}`);
-    } catch {
-      return [text(raw)];
-    }
-  }
-
-  function renderTable(table: HTMLTableElement, rows: Cell[][], headings: string[]) {
-    const headRow = document.createElement("tr");
-    for (const heading of headings) {
-      const th = document.createElement("th");
-      th.scope = "col";
-      th.textContent = heading;
-      headRow.append(th);
-    }
-    table.tHead!.replaceChildren(headRow);
-
-    const fragment = document.createDocumentFragment();
-    for (const cells of rows) {
-      const tr = document.createElement("tr");
-      for (const [className, value] of cells) {
-        const td = document.createElement("td");
-        td.className = className;
-        for (const [i, line] of (Array.isArray(value) ? value : [value]).entries()) {
-          if (i > 0) td.append(document.createElement("br"));
-          td.append(line);
-        }
-        tr.append(td);
-      }
-      fragment.append(tr);
-    }
-    table.tBodies[0].replaceChildren(fragment);
-  }
-
-  const token = sessionStorage.getItem("adminToken");
-  const unauthorized = () => {
-    sessionStorage.removeItem("adminToken");
-    location.href = "/admin/login?unauthorized=1";
-  };
-
-  if (!token) unauthorized();
-  else {
-    try {
-      const { games, users } = await getJSON<{ games: Row[]; users: Row[] }>("/api/admin/games", {
-        Authorization: `Bearer ${token}`,
-      });
-
-      renderTable(
-        document.querySelector("#users-table")!,
-        users.map((u) => [
-          ["uuid", text(u.uuid)],
-          ["player-names", text(u.player_names)],
-          ["play-again", text(u.play_again_count)],
-          ["games-played", text(u.games_played)],
-          ["first-visit", when(u.created_at)],
-        ]),
-        ["UUID", "Player Names", "Play Again", "Games Played", "First Visit"],
-      );
-
-      renderTable(
-        document.querySelector("#games-table")!,
-        games.map((g) => [
-          ["uuid", text(g.uuid)],
-          ["game-mode", text(g.game_mode)],
-          ["correct-answers", `${text(g.correct_answers)} / ${text(g.total_parts)}`],
-          ["final-score", Number(g.final_score).toLocaleString()],
-          ["game-duration-in-seconds", text(Math.round(Number(g.seconds)))],
-          ["display-name", text(g.display_name)],
-          ["game-end-type", text(g.game_end_type)],
-          ["losing-part", text(g.losing_part)],
-          ["game-end-central-time", when(g.game_end_date_time)],
-          ["ip", text(g.ip)],
-          ["device-info", deviceLines(g.device_info)],
-        ]),
-        ["UUID", "Mode", "Correct", "Final Score", "Seconds", "Display Name", "Game End", "Losing Part", "Central Time", "IP", "Device Info"],
-      );
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) unauthorized();
-      else console.error(error);
-    }
-  }
+  import "../../scripts/admin/dashboard.ts";
 </script>

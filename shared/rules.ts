@@ -13,6 +13,10 @@ export const COUNTDOWN_STEP_MS = 750;
 export const COUNTDOWN_MS = COUNTDOWN_STEP_MS * 3;
 
 export const SCOREBOARD_SIZE = 100;
+
+/** A visitor's ID: a full UUID, or the 8 characters v2 and early v3 handed out. */
+export const isPlayerId = (value: unknown): value is string =>
+  typeof value === "string" && /^(?:[0-9a-f]{8}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.test(value);
 export const NAME_MAX_LENGTH = 32;
 
 /** Shown first to players who have never finished a game. */

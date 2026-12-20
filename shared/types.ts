@@ -45,9 +45,14 @@ export type DeviceInfo = {
   userAgent: string;
 };
 
+/** Why a game started, recorded with its game_start event. */
+export type StartReason = "page_load" | "play_again" | "mode_switch" | "auto_restart" | "retry";
+
 export type StartRequest = {
   mode: GameMode;
   quiz: string;
+  uuid: string;
+  start: StartReason;
   /** false: no 3, 2, 1 before part 1 (a Veteran game started from the "Game over" bar). */
   countdown?: boolean;
 };
@@ -60,8 +65,12 @@ export type FinishRequest = {
   uuid: string;
   connection: string | null;
   device: DeviceInfo;
-  replay: boolean;
 };
+
+/** POST /api/analytics: the events only the browser knows about. */
+export type AnalyticsRequest =
+  | { type: "page_view"; uuid: string; path: string; referrer: string | null; device: DeviceInfo; connection: string | null }
+  | { type: "double_timeout"; uuid: string };
 
 export type ScoreboardRow = {
   id: number;
