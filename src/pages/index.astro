@@ -39,8 +39,8 @@ const easyImages = partsData.parts.filter((part) => EASY_PART_IDS.includes(part.
 
   <script is:inline>
     // Before first paint, so veteran games show the start overlay instead of a flash of the game.
-    // First-time visitors (nothing saved) play Rookie.
-    document.body.dataset.gameMode = localStorage.getItem("gameMode") === "v" ? "v" : "r";
+    // First-time visitors (nothing saved) play Veteran. Same rule as `mode` in game.ts.
+    document.body.dataset.gameMode = localStorage.getItem("gameMode") === "r" ? "r" : "v";
     // Set the header switch now too, so its slider doesn't animate in on load.
     document.querySelector(`input[name="mode-switch"][value="${document.body.dataset.gameMode}"]`).checked = true;
     document.body.dataset.gameOver = "false";

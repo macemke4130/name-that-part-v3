@@ -773,12 +773,26 @@ body[data-game-mode="v"] #veteran-plug-text {
 /* ---- Header: title, mode switch, how to play ---- */
 
 #game-header {
+  /* Above the Veteran countdown overlay (z-index 1), so the mode switch works during the 3, 2, 1.
+     Its empty space lets clicks through to the hamburger menu, which sits under the left padding. */
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
   display: flex;
   align-items: center;
   gap: 0.75rem;
   min-block-size: 4rem;
   /* Room for the absolutely positioned hamburger on the left. */
   padding: 0.5rem 1rem 0.5rem 4.25rem;
+}
+
+#game-header > * {
+  pointer-events: auto;
+}
+
+/* With the site menu open, the header goes back under its dimmed curtain (z-index 1). */
+body:has(#nav-hamburger[aria-expanded="true"]) #game-header {
+  z-index: 0;
 }
 
 #game-header h1 {
@@ -798,6 +812,18 @@ body[data-game-mode="v"] #veteran-plug-text {
   border: var(--btn-border);
   border-radius: 999px;
   background: var(--btn-color);
+  /* Sideways drags move the slider (game.ts) instead of the page; vertical swipes still scroll. */
+  touch-action: pan-y;
+}
+
+#mode-switch[data-dragging],
+#mode-switch[data-dragging] * {
+  cursor: grabbing;
+}
+
+/* Following the pointer: no easing lag. */
+#mode-switch[data-dragging] .mode-slider {
+  transition: none;
 }
 
 #mode-switch label {

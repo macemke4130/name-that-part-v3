@@ -274,6 +274,10 @@ h2 {
 
 .table-scroll {
   overflow-x: auto;
+  /* overflow-x makes this a scroll container both ways, and global.css stops
+     scroll containers from passing scrolling on to the page. Up and down
+     belongs to the page here; sideways stays contained (no back-swipe). */
+  overscroll-behavior-y: auto;
 }
 
 #dashboard table {

@@ -104,8 +104,8 @@ const partsById = new Map(data.parts.map((part) => [part.id, part]));
 
 // ---- State -------------------------------------------------------------------
 
-// First-time visitors (nothing saved yet) play Rookie: no timer, nothing to lose.
-let mode: GameMode = localStorage.getItem("gameMode") === "v" ? "v" : "r";
+// First-time visitors (nothing saved yet) play Veteran. Same rule as the inline script in index.astro.
+let mode: GameMode = localStorage.getItem("gameMode") === "r" ? "r" : "v";
 let parts: ClientPart[] = [];
 let current = 0;
 let total = 0;
@@ -684,6 +684,60 @@ function switchMode(next: GameMode) {
 for (const input of modeSwitchInputs) {
   input.addEventListener("change", () => switchMode(input.value === "v" ? "v" : "r"));
 }
+
+// The header switch can also be dragged: the slider follows the pointer and,
+// on release, settles on the nearer side. A press that barely moves is an
+// ordinary click on a label (the radios handle that, and the arrow keys).
+const modeSwitch = $("#mode-switch");
+const modeSlider = $(".mode-slider");
+const DRAG_START_PX = 6;
+let drag: { pointerId: number; startX: number; from: number; travel: number; offset: number; moved: boolean } | null = null;
+let swallowClick = false;
+
+modeSwitch.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+  const travel = modeSlider.offsetWidth; // the slider moves by its own width (translate: 100%)
+  drag = { pointerId: event.pointerId, startX: event.clientX, from: mode === "v" ? travel : 0, travel, offset: 0, moved: false };
+});
+
+modeSwitch.addEventListener("pointermove", (event) => {
+  if (!drag || event.pointerId !== drag.pointerId) return;
+  const dx = event.clientX - drag.startX;
+  if (!drag.moved) {
+    if (Math.abs(dx) < DRAG_START_PX) return;
+    drag.moved = true;
+    modeSwitch.setPointerCapture(event.pointerId);
+    modeSwitch.dataset.dragging = "";
+  }
+  drag.offset = Math.min(drag.travel, Math.max(0, drag.from + dx));
+  modeSlider.style.translate = `${drag.offset}px 0`;
+});
+
+function endDrag(event: PointerEvent) {
+  if (!drag || event.pointerId !== drag.pointerId) return;
+  const { moved, offset, travel } = drag;
+  drag = null;
+  if (!moved) return; // a click: the label does the rest
+  delete modeSwitch.dataset.dragging;
+  modeSlider.style.translate = ""; // back to the stylesheet's position, with its transition
+  if (event.type === "pointercancel") return;
+  // The click that follows a drag would pick whichever label it ended on.
+  swallowClick = true;
+  setTimeout(() => (swallowClick = false), 0);
+  const next: GameMode = offset > travel / 2 ? "v" : "r";
+  if (next !== mode) switchMode(next); // resetScreen() checks the matching radio, so the slider settles there
+}
+modeSwitch.addEventListener("pointerup", endDrag);
+modeSwitch.addEventListener("pointercancel", endDrag);
+modeSwitch.addEventListener(
+  "click",
+  (event) => {
+    if (!swallowClick) return;
+    event.preventDefault();
+    event.stopPropagation();
+  },
+  true,
+);
 
 for (const button of modeButtons) {
   button.addEventListener("click", () => switchMode(button.dataset.gameMode === "r" ? "r" : "v"));
