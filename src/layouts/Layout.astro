@@ -1,9 +1,8 @@
 ---
 import "../styles/global.css";
-import { getImage } from "astro:assets";
 import SiteNav from "../components/SiteNav.astro";
 import DevMemory from "../components/DevMemory.astro";
-import { partImage } from "../lib/parts";
+import { OG_IMAGE } from "../pages/og-image.jpg.ts";
 
 interface Props {
   title?: string;
@@ -21,9 +20,13 @@ const {
   noindex = false,
 } = Astro.props;
 
-const fullTitle = title ? `Name That Part | ${title}` : "Name That Part";
-const ogImage = await getImage({ src: partImage("PXL_20210930_221619580.jpg"), width: 800, format: "jpg" });
-const ogImageUrl = new URL(ogImage.src, Astro.site);
+const SITE_NAME = "Name That Part";
+const fullTitle = title ? `${SITE_NAME} | ${title}` : SITE_NAME;
+// Built by src/pages/og-image.jpg.ts. Change ?v= when the image changes, so apps that cached the old one fetch it again.
+const ogImageUrl = new URL("/og-image.jpg?v=1", Astro.site).href;
+// The page's real address: "/" for the home page, "/about" (no .html) for the rest. None for the 404 page.
+const path = Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
+const canonical = path === "/404" ? null : new URL(path, Astro.site).href;
 ---
 
 <!doctype html>
@@ -32,11 +35,24 @@ const ogImageUrl = new URL(ogImage.src, Astro.site);
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    <meta property="og:title" content="Name That Part" />
+    {canonical && !noindex && <link rel="canonical" href={canonical} />}
+    <!-- Link previews (Open Graph: Facebook, iMessage, Slack, Discord, LinkedIn…; twitter: X) -->
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+    <meta property="og:locale" content="en_US" />
+    {canonical && <meta property="og:url" content={canonical} />}
     <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content={String(OG_IMAGE.width)} />
+    <meta property="og:image:height" content={String(OG_IMAGE.height)} />
+    <meta property="og:image:alt" content={OG_IMAGE.alt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={OG_IMAGE.alt} />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/favicon.ico" />
     <title>{fullTitle}</title>
