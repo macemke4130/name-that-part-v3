@@ -40,7 +40,7 @@ import "../../styles/admin.css";
         email: fields.get("email"),
         password: fields.get("password"),
       });
-      sessionStorage.setItem("adminToken", token);
+      localStorage.setItem("adminToken", token);
       location.href = "/admin/dashboard";
     } catch {
       flag.textContent = "Login failed.";

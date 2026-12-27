@@ -8,9 +8,9 @@ import { loadSubmissions, refreshSubmissionCount } from "./submissions.ts";
 
 // ---- Auth --------------------------------------------------------------------
 
-const token = sessionStorage.getItem("adminToken");
+const token = localStorage.getItem("adminToken");
 const unauthorized = (): never => {
-  sessionStorage.removeItem("adminToken");
+  localStorage.removeItem("adminToken");
   location.href = "/admin/login?unauthorized=1";
   throw new Error("unauthorized");
 };
@@ -31,7 +31,7 @@ async function api<T>(path: string): Promise<T> {
 }
 
 document.querySelector("#logout")!.addEventListener("click", () => {
-  sessionStorage.removeItem("adminToken");
+  localStorage.removeItem("adminToken");
   location.href = "/admin/login";
 });
 

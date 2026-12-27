@@ -11,14 +11,14 @@ type Filter = "all" | "blank" | "fewer" | "full" | "problems";
 
 // ---- Auth ----------------------------------------------------------------------
 
-const token = sessionStorage.getItem("adminToken");
+const token = localStorage.getItem("adminToken");
 if (!token) {
   location.replace("/admin/login?unauthorized=1");
   await new Promise(() => {});
 }
 const auth = { Authorization: `Bearer ${token}` };
 const unauthorized = () => {
-  sessionStorage.removeItem("adminToken");
+  localStorage.removeItem("adminToken");
   location.href = "/admin/login?unauthorized=1";
 };
 

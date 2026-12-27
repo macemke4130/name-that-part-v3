@@ -60,5 +60,6 @@ export const verifyGame = (token: unknown) => verify<GameClaims>(token, "game");
 export const signName = (claims: Omit<NameClaims, "typ">) => sign({ typ: "name", ...claims }, "15m");
 export const verifyName = (token: unknown) => verify<NameClaims>(token, "name");
 
-export const signAdmin = (claims: Omit<AdminClaims, "typ">) => sign({ typ: "admin", ...claims }, "1d");
+// A year: the login is kept in localStorage, so it survives closing the browser. Changing JWT_SECRET logs every admin out.
+export const signAdmin = (claims: Omit<AdminClaims, "typ">) => sign({ typ: "admin", ...claims }, "365d");
 export const verifyAdmin = (token: unknown) => verify<AdminClaims>(token, "admin");
