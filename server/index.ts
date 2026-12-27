@@ -7,6 +7,7 @@ import { analytics } from "./routes/analytics.ts";
 import { dev } from "./routes/dev.ts";
 import { game } from "./routes/game.ts";
 import { stats } from "./routes/stats.ts";
+import { submissions } from "./routes/submissions.ts";
 
 const production = process.env.NODE_ENV === "production";
 const dist = path.resolve(import.meta.dirname, "../dist");
@@ -28,6 +29,8 @@ app.use(compression());
 
 // ---- API -------------------------------------------------------------------
 const api = express.Router();
+// Submissions carry two photos: they read their own larger body, before the usual 32 kB limit.
+api.use("/submissions", submissions);
 api.use(express.json({ limit: "32kb" }));
 api.use("/game", game);
 api.use("/stats", stats);
@@ -64,6 +67,7 @@ app.use((_req, res) => {
 
 const onError: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error?.type === "entity.parse.failed") return res.status(400).json({ error: "bad_json" });
+  if (error?.type === "entity.too.large") return res.status(413).json({ error: "too_large" });
   console.error(error);
   res.status(500).json({ error: "server_error" });
 };

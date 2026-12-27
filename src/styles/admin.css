@@ -481,7 +481,8 @@ h2 {
   gap: 1rem;
 }
 
-.part-card {
+.part-card,
+.submission-card {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -519,7 +520,8 @@ h2 {
   gap: 0.35rem;
 }
 
-.parts-editor img {
+.parts-editor img,
+.submission-card img {
   display: block;
   inline-size: 100%;
   block-size: auto;
@@ -674,4 +676,28 @@ h2 {
 
 #part-dialog-error:empty {
   display: none;
+}
+
+/* ---- Submissions tab ---- */
+
+.tab-count {
+  color: var(--wrong);
+  font-weight: 600;
+}
+
+.submission-card.approved {
+  border-color: var(--right);
+}
+
+.submission-card .answers,
+.submission-card p {
+  margin: 0;
+}
+
+.photo-download {
+  display: block;
+}
+
+#dashboard button.danger {
+  border-color: var(--wrong);
 }

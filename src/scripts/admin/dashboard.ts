@@ -4,6 +4,7 @@
 
 import { ApiError, getJSON } from "../api.ts";
 import { lineChart } from "./line-chart.ts";
+import { loadSubmissions, refreshSubmissionCount } from "./submissions.ts";
 
 // ---- Auth --------------------------------------------------------------------
 
@@ -90,7 +91,7 @@ function showError(container: Element, error: unknown) {
 
 // ---- Tabs ----------------------------------------------------------------------
 
-type TabId = "overview" | "speed-r" | "speed-v" | "games" | "players";
+type TabId = "overview" | "speed-r" | "speed-v" | "games" | "players" | "submissions";
 const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
 const loaders: Record<TabId, () => Promise<void>> = {
   overview: loadOverview,
@@ -98,6 +99,7 @@ const loaders: Record<TabId, () => Promise<void>> = {
   "speed-v": () => loadSpeed("v"),
   games: loadGames,
   players: loadPlayers,
+  submissions: () => loadSubmissions(auth, unauthorized),
 };
 let activeTab: TabId = "overview";
 /** Tabs whose data is out of date (the range changed while they were hidden). */
@@ -113,7 +115,7 @@ function selectTab(id: TabId, focus = false) {
     if (selected && focus) tab.focus();
   }
   // The date range applies to Overview and the speed reports; "Group by" only to Overview.
-  rangeForm.hidden = id === "players";
+  rangeForm.hidden = id === "players" || id === "submissions";
   $("[data-overview-only]", rangeForm).hidden = id !== "overview";
   history.replaceState(null, "", `#${id}`);
   if (stale.has(id)) {
@@ -623,3 +625,5 @@ function renderPager(nav: HTMLElement, page: number, pageSize: number, total: nu
 
 const fromHash = location.hash.slice(1) as TabId;
 selectTab(fromHash in loaders ? fromHash : "overview");
+// The tab shows how many submissions are waiting for review, whichever tab is open.
+if (stale.has("submissions")) void refreshSubmissionCount(auth);

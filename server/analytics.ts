@@ -7,7 +7,7 @@ import { isBot } from "ua-parser-js/bot-detection";
 import type { GameMode } from "../shared/types.ts";
 import { pool } from "./db.ts";
 
-export type EventType = "page_view" | "game_start" | "game_finish" | "double_timeout";
+export type EventType = "page_view" | "game_start" | "game_finish" | "double_timeout" | "part_submitted";
 
 export type AnalyticsEvent = {
   type: EventType;

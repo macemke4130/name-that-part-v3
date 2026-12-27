@@ -32,6 +32,9 @@ const partInfo = Object.fromEntries(
       <button role="tab" id="tab-speed-v" aria-controls="panel-speed-v" aria-selected="false" tabindex="-1">Answer speed: Veteran</button>
       <button role="tab" id="tab-games" aria-controls="panel-games" aria-selected="false" tabindex="-1">Games</button>
       <button role="tab" id="tab-players" aria-controls="panel-players" aria-selected="false" tabindex="-1">Players</button>
+      <button role="tab" id="tab-submissions" aria-controls="panel-submissions" aria-selected="false" tabindex="-1">
+        Submissions <span id="submissions-count" class="tab-count"></span>
+      </button>
     </div>
 
     <form id="range" class="filters" aria-label="Date range">
@@ -128,6 +131,16 @@ const partInfo = Object.fromEntries(
       <p class="note">Players who have finished at least one game.</p>
       <div class="table-scroll"><table id="players-table"></table></div>
       <nav class="pager" aria-label="Players pages" data-pager="players"></nav>
+    </section>
+
+    <section role="tabpanel" id="panel-submissions" aria-labelledby="tab-submissions" hidden>
+      <h2 class="sr-only">Submissions</h2>
+      <p class="note">
+        Parts sent in from <a href="/submit">/submit</a>. Approve one, download its photos into <code>src/assets/parts</code>, make the part in the local parts
+        editor, deploy, then delete the submission. Rejecting or deleting removes its photos from the database.
+      </p>
+      <p id="submissions-status" class="status" role="status"></p>
+      <div id="submissions-list" class="submission-list"></div>
     </section>
   </main>
 

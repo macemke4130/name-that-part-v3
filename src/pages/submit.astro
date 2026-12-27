@@ -1,0 +1,90 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { MAX_ANSWER_LENGTH } from "../../shared/quiz.ts";
+import { MAX_EMAIL_LENGTH, MIN_PHOTO } from "../../shared/submissions.ts";
+import "../styles/submit.css";
+---
+
+<Layout title="Submit a part" description="Have a part that stumps your shop? Send in two photos of it for Name That Part, the bike part naming game.">
+  <main>
+    <h1>Submit a part</h1>
+
+    <form id="submit-form" novalidate>
+      <p class="intro">
+        Got a little part that stumps your shop? Send in two photos of it. Every part is reviewed before it goes into the game, and your photos are only seen
+        by me until then.
+      </p>
+
+      <fieldset>
+        <legend>Photos</legend>
+        <p class="hint">
+          Two photos of the same part from different angles, on a plain background. They're cropped to landscape (4:3), so keep the part in the middle. At least{" "}
+          {MIN_PHOTO.width} × {MIN_PHOTO.height} pixels.
+        </p>
+        <div class="photo-inputs">
+          {
+            [1, 2].map((n) => (
+              <label class="photo-input">
+                <span class="photo-label">Photo {n}</span>
+                <span class="photo-preview" data-preview={n} aria-hidden="true">
+                  <span>Choose a photo</span>
+                </span>
+                <input type="file" name={`photo${n}`} accept="image/jpeg,image/png,image/webp,image/heic,image/*" required />
+                <span class="field-error" data-error={`photo${n}`} role="alert"></span>
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Answers</legend>
+        <label>
+          <span>What is it? <span class="required">(required)</span></span>
+          <input name="answer" maxlength={MAX_ANSWER_LENGTH} autocomplete="off" required placeholder="e.g. Shimano Road Shroud Bolt" />
+        </label>
+        <p class="hint">Up to 3 wrong answers that might fool someone. Optional: I'll fill in any you leave blank.</p>
+        {
+          [1, 2, 3].map((n) => (
+            <label>
+              <span>Wrong answer {n}</span>
+              <input name="wrong" maxlength={MAX_ANSWER_LENGTH} autocomplete="off" />
+            </label>
+          ))
+        }
+      </fieldset>
+
+      <fieldset>
+        <legend>Your email</legend>
+        <label>
+          <span>Email <span class="optional">(optional)</span></span>
+          <input type="email" name="email" maxlength={MAX_EMAIL_LENGTH} autocomplete="email" />
+        </label>
+        <p class="hint">Only used to tell you if your part makes it into the game.</p>
+      </fieldset>
+
+      {/* Hidden from people; bots that fill it in are ignored. */}
+      <label class="trap" aria-hidden="true">
+        Website <input name="website" tabindex="-1" autocomplete="off" />
+      </label>
+
+      <label class="consent">
+        <input type="checkbox" name="consent" required />
+        <span>I took these photos, and Name That Part may use them in the game.</span>
+      </label>
+
+      <p class="form-error" id="form-error" role="alert"></p>
+      <button type="submit" id="submit-button">Submit part</button>
+    </form>
+
+    <section id="thanks" hidden tabindex="-1" aria-labelledby="thanks-title">
+      <h2 id="thanks-title">Thanks!</h2>
+      <p>Your part was sent. I review every submission before it goes into the game.</p>
+      <button type="button" id="submit-another">Submit another part</button>
+    </section>
+  </main>
+</Layout>
+
+<script>
+  import "../scripts/submit.ts";
+</script>

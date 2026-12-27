@@ -41,7 +41,7 @@ export async function transaction<T>(work: (connection: PoolConnection) => Promi
   }
 }
 
-/** Warns at startup if db/001-v3.sql or 002-analytics.sql hasn't been run, instead of failing later with a 500 on every finished game. */
+/** Warns at startup if db/001-v3.sql, 002-analytics.sql or 003-submissions.sql hasn't been run, instead of failing later with a 500 on every finished game. */
 export async function checkSchema() {
   try {
     const [stats] = await pool.query<RowDataPacket[]>("SHOW COLUMNS FROM stats WHERE Field IN ('game_id', 'answers', 'game_duration_ms', 'ip')");
@@ -54,6 +54,10 @@ export async function checkSchema() {
     const [analytics] = await pool.query<RowDataPacket[]>("SHOW TABLES LIKE 'analytics'");
     if (analytics.length === 0) {
       console.error("\n⚠️  The analytics table is missing: run db/002-analytics.sql. Games still save, but nothing is counted.\n");
+    }
+    const [submissions] = await pool.query<RowDataPacket[]>("SHOW TABLES LIKE 'submissions'");
+    if (submissions.length === 0) {
+      console.error("\n⚠️  The submissions table is missing: run db/003-submissions.sql. Until then /submit can't save parts.\n");
     }
   } catch (error) {
     console.error("\n⚠️  Couldn't reach the database to check its schema:", (error as Error).message, "\n");

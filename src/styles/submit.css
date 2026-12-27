@@ -1,0 +1,154 @@
+main {
+  max-width: 40rem;
+  line-height: 1.45;
+}
+
+h1 {
+  text-align: center;
+  margin: 1rem 0 0.5rem;
+  padding-inline: 3.5rem; /* clear of the hamburger */
+}
+
+#submit-form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+fieldset {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1rem;
+  border: var(--btn-border);
+  border-radius: 0.5rem;
+}
+
+legend {
+  padding-inline: 0.35rem;
+  font-weight: 600;
+}
+
+#submit-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+#submit-form input:not([type="checkbox"], [type="file"]) {
+  font: inherit;
+  padding: 0.5rem 0.6rem;
+  color: white;
+  background: #00000040;
+  border: var(--btn-border);
+  border-radius: 0.35rem;
+}
+
+.hint,
+.intro {
+  margin: 0;
+}
+
+.hint,
+.optional,
+.required {
+  font-size: 0.875rem;
+  color: #a3a1aa;
+}
+
+.photo-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+}
+
+.photo-input {
+  cursor: pointer;
+}
+
+.photo-label {
+  font-weight: 600;
+}
+
+.photo-preview {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  color: #a3a1aa;
+  background: #00000040;
+  border: 1px dashed var(--btn-border-color);
+  border-radius: 0.35rem;
+}
+
+.photo-preview[data-loading] {
+  opacity: 0.5;
+}
+
+.photo-preview img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.photo-input input[type="file"] {
+  font: inherit;
+  font-size: 0.875rem;
+  max-inline-size: 100%;
+}
+
+.field-error,
+.form-error {
+  color: #f07575;
+  font-size: 0.875rem;
+}
+
+.field-error:empty,
+.form-error:empty {
+  display: none;
+}
+
+.form-error {
+  margin: 0;
+  font-size: 1rem;
+  text-align: center;
+}
+
+#submit-form label.consent {
+  display: flex;
+  align-items: start;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.consent input {
+  margin-top: 0.3rem;
+}
+
+/* The honeypot: off screen for people, still in the form for bots. */
+.trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+#submit-button {
+  font-size: 1.5rem;
+}
+
+#submit-button:disabled {
+  opacity: 0.6;
+}
+
+#thanks {
+  text-align: center;
+  padding-block: 2rem;
+}
+
+#thanks:focus {
+  outline: none;
+}
+
+#thanks button {
+  font-size: 1.25rem;
+}

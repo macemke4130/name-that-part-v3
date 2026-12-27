@@ -15,7 +15,7 @@ This is version 3. Version 1 was built while I was learning React and GraphQL; v
 | `shared/` | Types and game rules imported by both the browser and the server, so they always agree on scoring. |
 | `data/quiz.json` | Every part. `answers[0]` is the correct answer; `""` is filled with a random wrong answer. |
 | `src/assets/parts/` | Part photos. The build converts them to AVIF with content-hashed names. |
-| `db/` | `schema-v2.sql` (the v2 tables), `001-v3.sql` (the v3 migration) and `002-analytics.sql` (the analytics table, full-length player IDs). |
+| `db/` | `schema-v2.sql` (the v2 tables), `001-v3.sql` (the v3 migration), `002-analytics.sql` (the analytics table, full-length player IDs) and `003-submissions.sql` (parts sent in from `/submit`). |
 
 ### A game, in requests
 
@@ -41,6 +41,7 @@ Every event is a row in the `analytics` table, written in the background so it n
 | `game_start` | the server, in `/api/game/start` | `data.start`: `page_load`, `play_again`, `mode_switch`, `auto_restart` or `retry` |
 | `game_finish` | the server, in `/api/game/finish` | end type, score, IP, device, connection |
 | `double_timeout` | the browser, when the Play again button appears after two Veteran timeouts | |
+| `part_submitted` | the server, in `POST /api/submissions` | |
 
 Requests from bots (crawlers, link previewers, headless browsers) aren't recorded. A visitor is the ID in `localStorage` (`uuid`), created on the first page view: a full UUID for new visitors, the old 8 characters for existing ones. Answer speed for each part comes from the answer logs in `stats.answers` (finished games only). Old rows are deleted by hand, e.g. `DELETE FROM analytics WHERE created_at < '2025-01-01'`.
 
@@ -74,11 +75,23 @@ The editor only works locally: `quiz.json` is read at build time, and files writ
 
 Each part's id comes from its correct answer: "Shimano Road Shroud Bolt" becomes `shimano-road-shroud-bolt` (`shared/quiz.ts`). The id is saved with every game, so renaming a part's correct answer would change it. To rename one, keep the old id by adding it to the entry: `"id": "the-old-id"`. A missing photo, a repeated answer, a wrong number of answers or two parts with the same id stops the build (and `npm test`).
 
+### Parts sent in by players
+
+Anyone can send in a part from `/submit` ("Submit a part" in the menu): two photos, the correct answer, up to 3 wrong answers and an optional email. The browser redraws each photo as a JPEG of at most 1600 px, which removes the camera's metadata (including where it was taken); the server refuses photos that still have metadata, are under 800 × 600 or over 1 MB, and takes at most 10 submissions an hour from one IP and 100 waiting at once.
+
+Submissions wait in the `submissions` table, photos included, and are only visible in the dashboard's **Submissions** tab. To add one to the game:
+
+1. **Approve** it in the dashboard (production). **Reject** deletes it and its photos.
+2. **Download photos** saves them as `submission-<id>-1.jpg` and `-2.jpg`. Move them into `src/assets/parts/`.
+3. Make the part in the local parts editor as usual (the answers are on the dashboard card), then commit and deploy.
+4. **Delete (part added)** in the dashboard removes the submission and its photos. Email the submitter first if they left an address.
+
 ## Deploying v3 (first time)
 
 1. Back up the database, then run `db/001-v3.sql`. It merges duplicate user rows, adds the new columns and indexes, and widens the admin password column.
 2. Set an admin password: `npm run hash-password -- 'your-password' your@email`, then run the `UPDATE` it prints. Plain-text passwords no longer log in.
-3. Back up the database, then run `db/002-analytics.sql`. It creates the `analytics` table and widens the player ID columns to 36 characters. The server warns at startup if either migration is missing.
-4. On Heroku, set `NODE_ENV=production` and `JWT_SECRET`. Heroku runs `npm run build` on deploy and `npm start` from the `Procfile`.
+3. Back up the database, then run `db/002-analytics.sql`. It creates the `analytics` table and widens the player ID columns to 36 characters. The server warns at startup if a migration is missing.
+4. Back up the database, then run `db/003-submissions.sql`. It creates the `submissions` table for `/submit`.
+5. On Heroku, set `NODE_ENV=production` and `JWT_SECRET`. Heroku runs `npm run build` on deploy and `npm start` from the `Procfile`.
 
 This project is funded and maintained completely by myself in my free time, so if you play and enjoy it, please share with your friends.
