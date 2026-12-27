@@ -66,9 +66,13 @@ npm run dev             # Astro on :4321 (open this), Express API on :3002
 
 ## Adding parts
 
-1. Put the two photos in `src/assets/parts/`.
-2. Add an entry to `data/quiz.json` with a new, permanent `id` (it's stored with every game, so never change it), and update `version`.
-3. Build and deploy. A page cached from before the deploy is told to reload when it starts a game.
+1. Put the photos in `src/assets/parts/` (`.jpg`). Any size works: the build resizes and center-crops every part photo to 800 × 600. Photos smaller than that look soft.
+2. Run `npm run dev`, log in, and open the parts editor (`/admin/parts`, linked from the dashboard). Pick two unused photos, choose **Make a part**, and type the correct answer plus up to 3 wrong ones (blank ones are filled with a random wrong answer from another part). Saving writes `data/quiz.json` and sets `version` to today's date (Central time), with a count for later saves the same day: `12/26/2026`, `12/26/2026-2`… The News page shows only the date.
+3. Commit `data/quiz.json` and deploy. A page cached from before the deploy is told to reload when it starts a game.
+
+The editor only works locally: `quiz.json` is read at build time, and files written on Heroku don't survive a restart. It can change a part's wrong answers but not its correct answer, and it doesn't delete parts. The "Easy part" checkbox on a card marks a part `"easy": true`: players who have never finished a game see the easy parts first. Its filters show parts with blank answers, parts with all 4 answers, unused photos, and problems (a photo the build would ignore or that's too small); check several to combine them. You can still edit `quiz.json` by hand: each entry needs `images` (2 file names) and `answers` (4, the first one correct).
+
+Each part's id comes from its correct answer: "Shimano Road Shroud Bolt" becomes `shimano-road-shroud-bolt` (`shared/quiz.ts`). The id is saved with every game, so renaming a part's correct answer would change it. To rename one, keep the old id by adding it to the entry: `"id": "the-old-id"`. A missing photo, a repeated answer, a wrong number of answers or two parts with the same id stops the build (and `npm test`).
 
 ## Deploying v3 (first time)
 

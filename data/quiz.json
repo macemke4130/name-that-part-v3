@@ -1,8 +1,7 @@
 {
-  "version": "01/23/2025",
+  "version": "12/26/2026-15",
   "parts": [
     {
-      "id": "front-derailleur-cable-adjust-unit",
       "images": [
         "PXL_20211002_180324298.jpg",
         "PXL_20211002_180335310.jpg"
@@ -15,7 +14,6 @@
       ]
     },
     {
-      "id": "post-mount-brake-bolt-snap-ring",
       "images": [
         "PXL_20211002_000028898.jpg",
         "PXL_20211002_000037500.jpg"
@@ -28,7 +26,6 @@
       ]
     },
     {
-      "id": "shimano-di2-port-plug",
       "images": [
         "PXL_20211001_235936709.jpg",
         "PXL_20211001_235950440.jpg"
@@ -41,7 +38,6 @@
       ]
     },
     {
-      "id": "shimano-road-shroud-bolt",
       "images": [
         "PXL_20210930_221619580.jpg",
         "PXL_20210930_221627598.jpg"
@@ -54,7 +50,6 @@
       ]
     },
     {
-      "id": "sram-road-shroud-bolt",
       "images": [
         "PXL_20210930_221552937.jpg",
         "PXL_20210930_221600793.jpg"
@@ -67,7 +62,6 @@
       ]
     },
     {
-      "id": "pinnarello-headset-top-cap",
       "images": [
         "PXL_20210929_185229970.jpg",
         "PXL_20210929_185238103.jpg"
@@ -80,7 +74,6 @@
       ]
     },
     {
-      "id": "rockshox-reverb-barb-connector",
       "images": [
         "PXL_20210928_230653461.jpg",
         "PXL_20210928_230714343.jpg"
@@ -93,7 +86,6 @@
       ]
     },
     {
-      "id": "training-wheel-axle",
       "images": [
         "PXL_20210928_223204404.jpg",
         "PXL_20210928_223212686.jpg"
@@ -106,7 +98,6 @@
       ]
     },
     {
-      "id": "magura-shroud-bolt",
       "images": [
         "PXL_20210928_194343280.jpg",
         "PXL_20210928_194352218.jpg"
@@ -119,7 +110,6 @@
       ]
     },
     {
-      "id": "tektro-barb",
       "images": [
         "PXL_20210928_183739280.jpg",
         "PXL_20210928_183747894.jpg"
@@ -132,7 +122,6 @@
       ]
     },
     {
-      "id": "cantilever-stud",
       "images": [
         "PXL_20211014_233756406.jpg",
         "PXL_20211014_233804848.jpg"
@@ -145,7 +134,6 @@
       ]
     },
     {
-      "id": "santa-cruz-link-flip-chip",
       "images": [
         "PXL_20211014_215031594.jpg",
         "PXL_20211014_215041087.jpg"
@@ -158,7 +146,6 @@
       ]
     },
     {
-      "id": "sram-axs-battery-cover",
       "images": [
         "PXL_20210930_223320851.jpg",
         "PXL_20210930_223328129.jpg"
@@ -171,7 +158,6 @@
       ]
     },
     {
-      "id": "shimano-direct-mount-hanger-bolt",
       "images": [
         "PXL_20210930_215725195.jpg",
         "PXL_20210930_215734479.jpg"
@@ -184,7 +170,6 @@
       ]
     },
     {
-      "id": "star-nut",
       "images": [
         "PXL_20210930_143834927.jpg",
         "PXL_20210930_143857592.jpg"
@@ -194,10 +179,10 @@
         "Star Bolt",
         "Bottom Bracket",
         "Seatpost"
-      ]
+      ],
+      "easy": true
     },
     {
-      "id": "shimano-flat-mount-bolt-snap-retainer",
       "images": [
         "PXL_20210929_191156660.jpg",
         "PXL_20210929_191212702.jpg"
@@ -210,7 +195,6 @@
       ]
     },
     {
-      "id": "sram-barb",
       "images": [
         "PXL_20210928_230822468.jpg",
         "PXL_20210928_230832731.jpg"
@@ -223,7 +207,6 @@
       ]
     },
     {
-      "id": "magura-brake-hose-cover",
       "images": [
         "PXL_20210928_193619538.jpg",
         "PXL_20210928_193635860.jpg"
@@ -236,7 +219,6 @@
       ]
     },
     {
-      "id": "straddle-cable-carrier",
       "images": [
         "PXL_20211014_233735511.jpg",
         "PXL_20211014_233748602.jpg"
@@ -246,10 +228,10 @@
         "M5 Bolt",
         "Headset Cap",
         "Allen Wrench"
-      ]
+      ],
+      "easy": true
     },
     {
-      "id": "shimano-front-derailleur-cable-tension-adjusting-bolt",
       "images": [
         "PXL_20211002_180203430.jpg",
         "PXL_20211002_180222213.jpg"
@@ -262,7 +244,6 @@
       ]
     },
     {
-      "id": "sram-universal-derailleur-hanger-bolt",
       "images": [
         "PXL_20211008_171640671.jpg",
         "PXL_20211008_171649821.jpg"
@@ -275,7 +256,6 @@
       ]
     },
     {
-      "id": "sturmey-archer-cable-adjuster",
       "images": [
         "PXL_20211002_174953380.jpg",
         "PXL_20211002_175006954.jpg"
@@ -285,10 +265,10 @@
         "Shimano Di2 Satellite Shifter",
         "Tire Lever",
         "Chainring Bolt"
-      ]
+      ],
+      "easy": true
     },
     {
-      "id": "sram-axs-derailleur-cover",
       "images": [
         "PXL_20210930_223256224.jpg",
         "PXL_20210930_223305862.jpg"
@@ -301,7 +281,6 @@
       ]
     },
     {
-      "id": "wahoo-trainer-thru-axle-adapter",
       "images": [
         "PXL_20210930_144512560.jpg",
         "PXL_20210930_144528268.jpg"
@@ -314,7 +293,6 @@
       ]
     },
     {
-      "id": "shimano-igh-cable-anchor-nut",
       "images": [
         "PXL_20210929_195321718.jpg",
         "PXL_20210929_195332342.jpg"
@@ -327,7 +305,6 @@
       ]
     },
     {
-      "id": "tektro-olive",
       "images": [
         "PXL_20210928_183701919.jpg",
         "PXL_20210928_183711175.jpg"
@@ -340,7 +317,6 @@
       ]
     },
     {
-      "id": "shimano-pulley-cage-bumper",
       "images": [
         "PXL_20210928_181405150.jpg",
         "PXL_20210928_181413837.jpg"
@@ -353,7 +329,6 @@
       ]
     },
     {
-      "id": "magura-barb",
       "images": [
         "PXL_20210928_170624675.jpg",
         "PXL_20210928_170632914.jpg"
@@ -366,7 +341,6 @@
       ]
     },
     {
-      "id": "shimano-front-derailleur-support-plate",
       "images": [
         "PXL_20210928_170500106.jpg",
         "PXL_20210928_170508298.jpg"
@@ -379,7 +353,6 @@
       ]
     },
     {
-      "id": "shimano-lever-stopper",
       "images": [
         "PXL_20210928_170418814.jpg",
         "PXL_20210928_170428646.jpg"
@@ -392,7 +365,6 @@
       ]
     },
     {
-      "id": "sram-olive",
       "images": [
         "PXL_20210928_170326630.jpg",
         "PXL_20210928_170337866.jpg"
@@ -405,7 +377,6 @@
       ]
     },
     {
-      "id": "shimano-rotor-lockring",
       "images": [
         "PXL_20210928_170228720.jpg",
         "PXL_20210928_170240737.jpg"
@@ -418,7 +389,6 @@
       ]
     },
     {
-      "id": "shimano-pad-axle-snap-retainer",
       "images": [
         "PXL_20210928_170023787.jpg",
         "PXL_20210928_170050937.jpg"
@@ -431,7 +401,6 @@
       ]
     },
     {
-      "id": "magura-olive",
       "images": [
         "PXL_20210928_165747661.jpg",
         "PXL_20210928_165754826.jpg"
@@ -444,7 +413,6 @@
       ]
     },
     {
-      "id": "rear-derailleur-pivot-cover",
       "images": [
         "PXL_20210923_163451978.jpg",
         "PXL_20210923_163511452.jpg"
@@ -457,7 +425,6 @@
       ]
     },
     {
-      "id": "shimano-banjo-bolt",
       "images": [
         "PXL_20210914_235108556.jpg",
         "PXL_20210914_235118215.jpg"
@@ -470,7 +437,6 @@
       ]
     },
     {
-      "id": "shimano-front-derailleur-converter",
       "images": [
         "PXL_20210914_234219730.jpg",
         "PXL_20210914_234230262.jpg"
@@ -483,7 +449,6 @@
       ]
     },
     {
-      "id": "shimano-front-derailleur-link-cover",
       "images": [
         "PXL_20210914_234052477.jpg",
         "PXL_20210914_234102079.jpg"
@@ -496,7 +461,6 @@
       ]
     },
     {
-      "id": "park-tool-truing-stand-arm-cap",
       "images": [
         "PXL_20210914_234016348.jpg",
         "PXL_20210914_234027632.jpg"
@@ -506,10 +470,10 @@
         "Crank Bolt",
         "Pedal Wrench",
         "Spoke"
-      ]
+      ],
+      "easy": true
     },
     {
-      "id": "spd-cleat-spacer",
       "images": [
         "PXL_20210908_211730084.jpg",
         "PXL_20210908_211745660.jpg"
@@ -522,7 +486,6 @@
       ]
     },
     {
-      "id": "shimano-olive",
       "images": [
         "PXL_20210913_182156223.jpg",
         "PXL_20210913_182204073.jpg"
@@ -535,7 +498,6 @@
       ]
     },
     {
-      "id": "sti-band-clamp-bolt",
       "images": [
         "PXL_20210913_181827778.jpg",
         "PXL_20210913_181835533.jpg"
@@ -548,7 +510,6 @@
       ]
     },
     {
-      "id": "cannondale-lefty-spindle",
       "images": [
         "PXL_20210914_161644588.jpg",
         "PXL_20210914_161634020.jpg"
@@ -561,7 +522,6 @@
       ]
     },
     {
-      "id": "rotor-lock-washer",
       "images": [
         "PXL_20210913_181901791.jpg",
         "PXL_20210913_181928888.jpg"
@@ -574,7 +534,6 @@
       ]
     },
     {
-      "id": "magura-bleed-tool",
       "images": [
         "PXL_20210913_181950881.jpg",
         "PXL_20210913_182000923.jpg"
@@ -587,7 +546,6 @@
       ]
     },
     {
-      "id": "shimano-slotted-shift-ferrule",
       "images": [
         "PXL_20210913_182105933.jpg",
         "PXL_20210913_182118531.jpg"
@@ -600,7 +558,6 @@
       ]
     },
     {
-      "id": "sram-front-derailleur-shim",
       "images": [
         "PXL_20210914_233628067.jpg",
         "PXL_20210914_233638321.jpg"
@@ -613,7 +570,6 @@
       ]
     },
     {
-      "id": "shimano-cable-port-cover-screw",
       "images": [
         "PXL_20210914_233720046.jpg",
         "PXL_20210914_233743288.jpg"
@@ -623,6 +579,186 @@
         "Sram Bleed Cover",
         "Microshift Cable Port Cover",
         "Sram Cable Port Cover"
+      ]
+    },
+    {
+      "images": [
+        "PXL_20210929_194003416.jpg",
+        "PXL_20210929_194013536.jpg"
+      ],
+      "answers": [
+        "Shimano Low Power Barb",
+        "Shimano High Power Barb",
+        "Tektro Low Power Barb",
+        "Sram High Power Olive"
+      ]
+    },
+    {
+      "images": [
+        "PXL_20210929_192446820.jpg",
+        "PXL_20210929_192459134.jpg"
+      ],
+      "answers": [
+        "Shimano High Power Barb",
+        "Shimano Low Power Barb",
+        "Magura Barb",
+        "Sram Olive"
+      ]
+    },
+    {
+      "images": [
+        "PXL_20210930_144017839.jpg",
+        "PXL_20210930_144045151.jpg"
+      ],
+      "answers": [
+        "Di2 Wire",
+        "Di3 Wire",
+        "Sram Blip Wire",
+        "Sram Blip Cable"
+      ]
+    },
+    {
+      "images": [
+        "PXL_20210930_144416648.jpg",
+        "PXL_20210930_144352773.jpg"
+      ],
+      "answers": [
+        "Presta Valve Core",
+        "Schrader Valve Cap",
+        "Presta Valve Cap",
+        "Dunlop Valve Core"
+      ]
+    },
+    {
+      "images": [
+        "PXL_20211014_170308847.jpg",
+        "PXL_20211014_170259369.jpg"
+      ],
+      "answers": [
+        "Schrader Valve Core",
+        "Schrader Valve Cap",
+        "Presta Valve Core",
+        "Dunlop Valve Cap"
+      ]
+    },
+    {
+      "images": [
+        "PXL_20211014_221338036.jpg",
+        "PXL_20211014_221357057.jpg"
+      ],
+      "answers": [
+        "Sram Blip Wire",
+        "Sram Blip Cable",
+        "Sram AXS Cable",
+        "Shimano Di2 Wire"
+      ]
+    },
+    {
+      "images": [
+        "PXL_20211014_170648779.jpg",
+        "PXL_20211014_170704408.jpg"
+      ],
+      "answers": [
+        "Schrader To Presta Grommet",
+        "Presta To Schrader Grommet",
+        "Presta Valve Nut",
+        "Schrader Valve Nut"
+      ]
+    },
+    {
+      "images": [
+        "PXL_20211014_230143644.jpg",
+        "PXL_20211014_230156581.jpg"
+      ],
+      "answers": [
+        "RockShox Cable Guide",
+        "Sram Cable Guide",
+        "",
+        ""
+      ]
+    },
+    {
+      "images": [
+        "PXL_20261226_201815880.jpg",
+        "PXL_20261226_201826256.jpg"
+      ],
+      "answers": [
+        "Park Tool Step Bushing Cup Adapter",
+        "Park Tool Steel Shot Glass",
+        "Bottom Bracket Shim",
+        "Seatpost Shim"
+      ]
+    },
+    {
+      "images": [
+        "PXL_20261226_201227084.jpg",
+        "PXL_20261226_201235018.jpg"
+      ],
+      "answers": [
+        "Fox Shocks Adjusting Wrench",
+        "Fox Fork Adjusting Wrench",
+        "Fox Spoke Wrench",
+        "RockShox Adjusting Wrench"
+      ]
+    },
+    {
+      "images": [
+        "PXL_20261226_201942295.MACRO_FOCUS.jpg",
+        "PXL_20261226_201937598.jpg"
+      ],
+      "answers": [
+        "Shift Cable",
+        "Road Brake Cable",
+        "Mountain Brake Cable",
+        ""
+      ]
+    },
+    {
+      "images": [
+        "PXL_20261226_201914247.MACRO_FOCUS.jpg",
+        "PXL_20261226_201907116.jpg"
+      ],
+      "answers": [
+        "Road Brake Cable",
+        "Shift Cable",
+        "Mountain Brake Cable",
+        "Dropper Post Cable"
+      ]
+    },
+    {
+      "images": [
+        "PXL_20261226_201605015.jpg",
+        "PXL_20261226_201612942.jpg"
+      ],
+      "answers": [
+        "9 Tooth Lock Ring Tool",
+        "Center Lock Rotor Tool",
+        "Post Mount Facing Tool",
+        "Tire Lever"
+      ]
+    },
+    {
+      "images": [
+        "PXL_20261226_201012716.jpg",
+        "PXL_20261226_201021909.jpg"
+      ],
+      "answers": [
+        "HED Big Deal Spoke Nipple Washer",
+        "Presta Valve Grommet",
+        "Conical Washer",
+        ""
+      ]
+    },
+    {
+      "images": [
+        "PXL_20261226_200848436.jpg",
+        "PXL_20261226_200858396.jpg"
+      ],
+      "answers": [
+        "Conical Washer",
+        "",
+        "",
+        ""
       ]
     }
   ]

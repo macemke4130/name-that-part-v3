@@ -5,7 +5,7 @@
 // the end (POST /api/game/finish). See shared/rules.ts for the formula both
 // sides use.
 
-import { COUNTDOWN_STEP_MS, EASY_PART_IDS, MS_PER_POINT, START_POINTS, TURN_MS, cleanName, pointsFor, shuffle } from "../../../shared/rules.ts";
+import { COUNTDOWN_STEP_MS, MS_PER_POINT, START_POINTS, TURN_MS, cleanName, pointsFor, shuffle } from "../../../shared/rules.ts";
 import type {
   AnalyticsRequest,
   AnswerLogEntry,
@@ -130,8 +130,7 @@ function orderParts(): ClientPart[] {
   if (hasPlayed()) return shuffled;
 
   // First-time players see a few easy parts first.
-  const easy = new Set(EASY_PART_IDS);
-  return [...shuffle(shuffled.filter((p) => easy.has(p.id))), ...shuffled.filter((p) => !easy.has(p.id))];
+  return [...shuffle(shuffled.filter((p) => p.easy)), ...shuffled.filter((p) => !p.easy)];
 }
 
 /**

@@ -5,10 +5,12 @@
 import { getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import quizJson from "../../data/quiz.json";
+import { loadQuiz, type QuizSource } from "../../shared/quiz.ts";
 import { wrongAnswerPool } from "../../shared/rules.ts";
-import type { ClientPart, PartsData, Quiz } from "../../shared/types.ts";
+import type { ClientPart, PartsData } from "../../shared/types.ts";
 
-export const quiz = quizJson as Quiz;
+/** quiz.json with every part's id filled in. A bad entry fails the build. */
+export const quiz = loadQuiz(quizJson as QuizSource);
 
 const files = import.meta.glob<{ default: ImageMetadata }>("../assets/parts/*.jpg", { eager: true });
 
@@ -19,16 +21,18 @@ export function partImage(filename: string): ImageMetadata {
   return file.default;
 }
 
-export const PART_IMAGE_WIDTH = 800;
+/** Every part photo is served at exactly this size: resized, and center-cropped if it isn't 4:3. */
+export const PART_IMAGE = { width: 800, height: 600 } as const;
 
 export async function buildPartsData(): Promise<PartsData> {
   const parts: ClientPart[] = await Promise.all(
     quiz.parts.map(async (part) => ({
       id: part.id,
       answers: part.answers,
+      ...(part.easy && { easy: true as const }),
       images: await Promise.all(
         part.images.map(async (filename) => {
-          const image = await getImage({ src: partImage(filename), width: PART_IMAGE_WIDTH, format: "avif" });
+          const image = await getImage({ src: partImage(filename), ...PART_IMAGE, fit: "cover", format: "avif" });
           return { src: image.src, w: Number(image.attributes.width), h: Number(image.attributes.height) };
         }),
       ),

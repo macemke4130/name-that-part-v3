@@ -19,9 +19,6 @@ export const isPlayerId = (value: unknown): value is string =>
   typeof value === "string" && /^(?:[0-9a-f]{8}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.test(value);
 export const NAME_MAX_LENGTH = 32;
 
-/** Shown first to players who have never finished a game. */
-export const EASY_PART_IDS = ["star-nut", "straddle-cable-carrier", "sturmey-archer-cable-adjuster", "park-tool-truing-stand-arm-cap"];
-
 /** Points for answering a part after `ms` milliseconds. */
 export const pointsFor = (ms: number) => Math.max(0, START_POINTS - Math.floor(ms / MS_PER_POINT));
 

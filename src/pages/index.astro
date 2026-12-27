@@ -1,7 +1,7 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import { buildPartsData, jsonForScript } from "../lib/parts";
-import { EASY_PART_IDS, SCOREBOARD_SIZE } from "../../shared/rules.ts";
+import { SCOREBOARD_SIZE } from "../../shared/rules.ts";
 import "../styles/play.css";
 
 // Build time: every part, with optimized image URLs, baked into the page.
@@ -9,7 +9,7 @@ const partsData = await buildPartsData();
 
 // First-time visitors always start on one of the easy parts, so their photos
 // are the page's largest image. Preloaded from <head> for those visitors only.
-const easyImages = partsData.parts.filter((part) => EASY_PART_IDS.includes(part.id)).flatMap((part) => part.images.map((image) => image.src));
+const easyImages = partsData.parts.filter((part) => part.easy).flatMap((part) => part.images.map((image) => image.src));
 ---
 
 <Layout>

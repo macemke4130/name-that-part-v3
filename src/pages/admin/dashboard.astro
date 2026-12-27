@@ -8,7 +8,7 @@ import "../../styles/admin.css";
 const partInfo = Object.fromEntries(
   await Promise.all(
     quiz.parts.map(async (part) => {
-      const thumb = await getImage({ src: partImage(part.images[0]), width: 160, format: "avif" });
+      const thumb = await getImage({ src: partImage(part.images[0]), width: 160, height: 120, fit: "cover", format: "avif" });
       return [part.id, { name: part.answers[0], thumb: thumb.src }] as const;
     }),
   ),
@@ -19,7 +19,11 @@ const partInfo = Object.fromEntries(
   <main id="dashboard">
     <div id="dashboard-header">
       <h1>Dashboard</h1>
-      <button id="logout" type="button">Log out</button>
+      <div class="header-actions">
+        {/* The parts editor saves data/quiz.json, so it only works locally. */}
+        {import.meta.env.DEV && <a href="/admin/parts" class="header-link">Parts editor</a>}
+        <button id="logout" type="button">Log out</button>
+      </div>
     </div>
 
     <div id="tabs" role="tablist" aria-label="Reports">

@@ -3,11 +3,13 @@
 export type GameMode = "r" | "v";
 export type EndType = "win" | "selection" | "timer";
 
-/** One part as stored in data/quiz.json. answers[0] is the correct answer; "" means "fill with a random wrong answer". */
+/** One part, after shared/quiz.ts has filled in its id. answers[0] is the correct answer; "" means "fill with a random wrong answer". */
 export type QuizPart = {
   id: string;
   images: string[];
   answers: string[];
+  /** Shown first to players who have never finished a game. Set with "Easy part" in /admin/parts. */
+  easy?: boolean;
 };
 
 export type Quiz = {
@@ -22,6 +24,8 @@ export type ClientPart = {
   id: string;
   images: ClientImage[];
   answers: string[];
+  /** Only present (true) on easy parts. */
+  easy?: true;
 };
 
 /** The JSON the build writes into play.html. */

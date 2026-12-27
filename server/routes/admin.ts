@@ -8,6 +8,7 @@
 //   GET   /games.csv?…                the same filters, every row, as CSV
 //   GET   /players?page&q
 //   PATCH /games/:id/name { name }    rename or hide ("" → "Mystery Nerd") a scoreboard name
+//   /quiz-editor/…                    the parts editor (local only)
 
 import { Router, type Request, type RequestHandler } from "express";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
@@ -19,6 +20,7 @@ import { verifyPassword } from "../passwords.ts";
 import { partsById } from "../quiz.ts";
 import { rateLimit } from "../rate-limit.ts";
 import { invalidateScoreboard } from "../scoreboard.ts";
+import { quizEditor } from "./quiz-editor.ts";
 import { signAdmin, verifyAdmin } from "../tokens.ts";
 
 export const admin = Router();
@@ -46,6 +48,7 @@ const requireAdmin: RequestHandler = (req, res, next) => {
   next();
 };
 admin.use(requireAdmin);
+admin.use("/quiz-editor", quizEditor); // local only: see quiz-editor.ts
 
 // ---- Shared helpers ------------------------------------------------------------
 

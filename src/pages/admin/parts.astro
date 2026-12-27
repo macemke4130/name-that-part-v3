@@ -1,0 +1,84 @@
+---
+// The parts editor: every photo in src/assets/parts, the parts made from them,
+// and a way to pair two unused photos into a new part. Saves data/quiz.json, so
+// it only works locally (npm run dev). See server/routes/quiz-editor.ts.
+import Layout from "../../layouts/Layout.astro";
+import "../../styles/admin.css";
+---
+
+<Layout title="Parts" noindex>
+  <main id="dashboard" class="parts-editor">
+    <div id="dashboard-header">
+      <h1>Parts</h1>
+      <a href="/admin/dashboard" class="header-link">Dashboard</a>
+    </div>
+
+    <p id="local-only" class="notice" hidden>
+      The parts editor only works when the site runs locally (<code>npm run dev</code>). It saves <code>data/quiz.json</code> in your copy of the repo;
+      commit and deploy to publish the changes.
+    </p>
+    <p id="load-error" class="error" role="alert" hidden></p>
+
+    <div id="editor" hidden>
+      <p class="note" id="summary"></p>
+      <div class="filters" role="group" aria-label="Show">
+        <label><input type="checkbox" name="filter" value="all" checked /> All <span data-count="all"></span></label>
+        <label><input type="checkbox" name="filter" value="blank" /> Blank <span data-count="blank"></span></label>
+        <label><input type="checkbox" name="filter" value="fewer" /> Fewer than 4 set answers <span data-count="fewer"></span></label>
+        <label><input type="checkbox" name="filter" value="full" /> Full answers <span data-count="full"></span></label>
+        <label><input type="checkbox" name="filter" value="problems" /> Problems <span data-count="problems"></span></label>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <section id="parts-section" aria-labelledby="parts-title">
+        <h2 id="parts-title" class="section-title">Parts</h2>
+        <div id="part-list" class="part-grid"></div>
+      </section>
+
+      <section id="photos-section" aria-labelledby="photos-title">
+        <h2 id="photos-title" class="section-title">Unused photos</h2>
+        <p class="note">Pick two photos of the same part, then choose Make a part.</p>
+        <div id="photo-list" class="photo-grid"></div>
+      </section>
+
+      <section id="files-section" aria-labelledby="files-title" hidden>
+        <h2 id="files-title" class="section-title">Other files</h2>
+        <ul id="file-list"></ul>
+      </section>
+    </div>
+
+    <!-- Buttons first: the dev memory readout sits in the bottom-right corner. -->
+    <div id="selection-bar" hidden>
+      <button type="button" id="make-part">Make a part</button>
+      <button type="button" id="clear-selection">Clear</button>
+      <span id="selection-text"></span>
+    </div>
+
+    <dialog id="part-dialog" aria-labelledby="part-dialog-title">
+      <form id="part-form">
+        <h2 id="part-dialog-title"></h2>
+        <div id="part-dialog-photos" class="dialog-photos"></div>
+        <label class="answer-field">
+          <span>Correct answer</span>
+          <input name="answer0" maxlength="64" autocomplete="off" required />
+          <small id="correct-note" class="muted"></small>
+        </label>
+        <fieldset class="wrong-answers">
+          <legend>Wrong answers <span class="muted">(leave blank for a random wrong answer from another part)</span></legend>
+          <input name="answer1" maxlength="64" autocomplete="off" aria-label="Wrong answer 1" />
+          <input name="answer2" maxlength="64" autocomplete="off" aria-label="Wrong answer 2" />
+          <input name="answer3" maxlength="64" autocomplete="off" aria-label="Wrong answer 3" />
+        </fieldset>
+        <p id="part-dialog-error" class="error" role="alert"></p>
+        <div class="dialog-buttons">
+          <button type="submit" id="part-save">Save to quiz.json</button>
+          <button type="button" id="part-cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+</Layout>
+
+<script>
+  import "../../scripts/admin/parts.ts";
+</script>
